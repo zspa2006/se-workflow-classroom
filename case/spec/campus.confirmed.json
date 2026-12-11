@@ -1,0 +1,57 @@
+{
+  "project": "校园活动报名",
+  "summary": "依据二号交接的「校园活动报名」示例整理的可执行基线。活动管理提供名额契约，报名管理消费该契约并登记名单。模块、接口与验收编号保持二号版本，只补充执行所需的数据实体、运行边界和页面说明。",
+  "confirmed": true,
+  "source": {
+    "specId": "SPEC-CAMPUS",
+    "version": "v1.0",
+    "derivedFrom": "examples/router-spec.json（二号交接演示稿）",
+    "confirmedBy": "三号（单 DEV 与分层 DEV 执行）",
+    "confirmedAt": "2026-12-10T10:00:00+08:00",
+    "note": "模块、contract 与 AC-01 至 AC-05 原文来自二号版本；reference 为三号执行补充，不改动上游编号。"
+  },
+  "reference": {
+    "data": [
+      "ENT-1 活动：{ id, title, startAt, capacity, organizerId }，capacity 为正整数。",
+      "ENT-2 名额：{ remaining, capacity, version }，由活动管理按 activityId 维护。",
+      "ENT-3 报名记录：{ id, activityId, studentId, registeredAt }，仅在 reserved 时写入。"
+    ],
+    "boundaries": [
+      "BND-1 复用校园身份：请求头 X-User-Id 与 X-User-Role 代表已登录的学号与角色，不做登录页。",
+      "BND-2 数据保存在进程内存，重启后回到种子数据；不接数据库。",
+      "BND-3 并发只覆盖单进程内的原子占用；多实例部署与跨进程锁不在本轮范围。",
+      "BND-4 页面按桌面宽度与 390px 窄屏两种宽度适配，供四号做浏览器检查。"
+    ],
+    "pages": [
+      "PG-1 学生活动页：活动列表、开始时间、剩余名额、报名按钮与结果提示。",
+      "PG-2 组织者名单页：配置活动、名单表格、CSV 导出。"
+    ]
+  },
+  "modules": [
+    {
+      "id": "D1",
+      "title": "活动管理",
+      "design": "组织者配置活动标题、开始时间与名额。活动详情页显示开始时间和剩余名额。",
+      "contract": "quota.v1：readQuota(activityId) 返回 { remaining: 非负整数 }。reserveSeat(activityId, studentId) 原子占用名额，返回 reserved、duplicate 或 full。",
+      "dependencies": [],
+      "acceptance": [
+        "AC-01 详情页显示活动标题、开始时间和剩余名额。",
+        "AC-02 两人同时申请最后一个名额时，reserveSeat 最多返回一次 reserved。"
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "报名管理",
+      "design": "学生提交报名。成功后记录学号和报名时间，重复报名或满员时在页面显示原因。组织者可查看本活动报名名单并导出 CSV。",
+      "contract": "报名服务向活动管理查询并占用名额。仅在 reserved 时登记报名，duplicate 和 full 分别显示已报名和名额已满。名单接口仅允许本活动组织者读取。",
+      "dependencies": [
+        "D1"
+      ],
+      "acceptance": [
+        "AC-03 同一学生重复提交同一活动只产生一条成功报名记录。",
+        "AC-04 满员时提示名额已满，不新增记录。",
+        "AC-05 组织者可导出含学号及报名时间的 CSV，非组织者访问被拒绝。"
+      ]
+    }
+  ]
+}

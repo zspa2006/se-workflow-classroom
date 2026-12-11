@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园活动报名 · 案例应用</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="registration.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">校</span>
+      <div>
+        <h1>校园活动报名</h1>
+        <p class="brand-sub">三号案例应用 · 活动管理 + 报名管理</p>
+      </div>
+    </div>
+    <form id="identity-form" class="identity" autocomplete="off">
+      <label>身份
+        <select id="role-select">
+          <option value="student">学生</option>
+          <option value="organizer">组织者</option>
+        </select>
+      </label>
+      <label>学号 / 工号
+        <input id="user-id" size="10" spellcheck="false">
+      </label>
+      <button type="submit" class="btn">应用身份</button>
+    </form>
+  </header>
+
+  <main class="layout">
+    <section class="panel list-panel">
+      <div class="panel-head">
+        <h2>活动列表</h2>
+        <span id="quota-version" class="contract-badge" hidden></span>
+      </div>
+      <div id="activities" class="activities" role="list"></div>
+      <details id="create-wrap" class="create" hidden>
+        <summary>组织者配置活动</summary>
+        <form id="create-form" class="form-grid">
+          <label>标题 <input name="title" required maxlength="40" placeholder="例如：冬季夜跑"></label>
+          <label>开始时间 <input type="datetime-local" name="startAt" required></label>
+          <label>名额 <input type="number" name="capacity" min="1" max="500" value="10" required></label>
+          <button class="btn btn-solid" type="submit">创建活动</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="panel detail-panel">
+      <div id="detail" class="detail"><p class="hint">正在载入活动…</p></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="footer">
+    <span id="quota-footer">名额契约 v2</span>
+    <span>进程内存储，重启回到种子数据</span>
+    <span>node case/app/server.mjs</span>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+  <script type="module" src="registration.js"></script>
+</body>
+</html>

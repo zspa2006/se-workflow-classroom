@@ -14,6 +14,12 @@
 
 打开「协调 Router」，载入默认的「旅行规划 v1.0」课堂示例，即可离线演示冻结 Trip 契约、跨模块等待、Plan 接口变更审批和重跑。也可直接导入 [1 号已确认规格](spec/cases/travel/spec.confirmed.json)，或在示例选择框切回「校园活动报名」。命令行运行 `node scripts/demo-router.mjs` 复验。本轮实测、验收编号和真实 DEV 接入见 [2 号主 Router 交接](docs/2号主Router交接.md)。
 
+## 3 号交接 · 单 DEV 与分层 DEV 执行
+
+`case/` 把活动管理（D1）、报名管理（D2）接到 Router：先用单 DEV 串行完成 6 个任务，再用「模块主 DEV + Worker」按任务交接重走一遍，两次都真实交付 `case/app` 并通过 73 条自检；随后把名额接口从 quota.v1 改到 quota.v2，D1／D2 按新契约重交并重新验收。
+
+启动案例应用：双击根目录 `Start-Campus.cmd`，或运行 `npm run start:case` 后打开 http://127.0.0.1:8787/ 。复跑记录用 `npm run case:run`，重新生成报告用 `npm run case:report`。交互报告、截图、任务交接内容与 CR1 说明见 [3 号单 DEV 与分层 DEV 交接](docs/3号单DEV与分层DEV交接.md)。
+
 ## 分工时从哪里改
 
 | 要改的内容 | 修改位置 |
@@ -28,6 +34,7 @@
 | 讨论蒸馏结论、G2 门控判定与决策表导出 | `distill.mjs` |
 | 执行 Agent 职责、节点产物验证与交接 | `agents.mjs` |
 | 可观测记录、讨论确认与执行交互界面 | `observability.mjs` |
+| 三号案例应用、两种 DEV 执行与名额接口变更 | `case/` |
 | 前端构建和 Windows 程序打包 | `build.mjs` |
 
 `app.browser.js` 是构建生成的浏览器脚本。改动 `app.mjs`、`examples.mjs` 或 `workflow.mjs` 后，先在项目目录运行一次 `npm ci`，再运行 `npm run build` 并刷新页面。改了 `server.mjs` 或编排逻辑后，重启服务再验证。

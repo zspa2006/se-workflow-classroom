@@ -8,6 +8,10 @@
   },
   "scripts": {
     "start": "node server.mjs",
+    "start:case": "node case/app/server.mjs",
+    "case:run": "node case/run-layered-dev.mjs && node case/run-single-dev.mjs",
+    "case:report": "node case/build-report.mjs",
+    "case:shots": "node case/tools/shots.mjs",
     "test": "node --test",
     "build": "node build.mjs",
     "build:windows": "node build.mjs --windows"

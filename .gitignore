@@ -18,4 +18,5 @@ npm-debug.log*
 coverage/
 tmp/
 .playwright-mcp/
+case/.work/
 
