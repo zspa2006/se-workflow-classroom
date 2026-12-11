@@ -20,3 +20,8 @@ tmp/
 .playwright-mcp/
 case/.work/
 
+# Keep one reproducible verification bundle in the handoff.
+case/records/verification/*
+!case/records/verification/run-20261211-215820-65f6/
+!case/records/verification/run-20261211-215820-65f6/run.log
+
