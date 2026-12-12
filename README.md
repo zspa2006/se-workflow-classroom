@@ -20,6 +20,10 @@
 
 启动案例应用：双击根目录 `Start-Campus.cmd`，或运行 `npm run start:case` 后打开 http://127.0.0.1:8787/ 。复跑记录用 `npm run case:run`，重新生成报告用 `npm run case:report`。交互报告、截图、任务交接内容与 CR1 说明见 [3 号单 DEV 与分层 DEV 交接](docs/3号单DEV与分层DEV交接.md)。
 
+## 4 号交接 · 独立测试与视觉审查
+
+双击 `Start-Verify.cmd` 或运行 `npm run verify`，可用本机 Edge 或 Chrome 验收基线、名额规则缺陷版和窄屏遮挡缺陷版。现场复现方式、退出码，以及可离线打开的报告和证据索引见 [4 号独立测试与视觉审查交接](docs/4号独立测试与视觉审查交接.md)。
+
 ## 分工时从哪里改
 
 | 要改的内容 | 修改位置 |

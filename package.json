@@ -12,6 +12,9 @@
     "case:run": "node case/run-layered-dev.mjs && node case/run-single-dev.mjs",
     "case:report": "node case/build-report.mjs",
     "case:shots": "node case/tools/shots.mjs",
+    "verify": "node case/verify/cli.mjs",
+    "verify:baseline": "node case/verify/cli.mjs --mode=baseline",
+    "verify:defects": "node case/verify/cli.mjs --mode=all",
     "test": "node --test",
     "build": "node build.mjs",
     "build:windows": "node build.mjs --windows"
