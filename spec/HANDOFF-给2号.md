@@ -2,6 +2,10 @@
 
 一号任务（旧版实测与设计规格）的交付物。二号要做「主 Router 与跨模块协调」，从这份规格起步。
 
+## 先复验交付物
+
+在仓库根目录执行 `node spec/tools/check-handoff.mjs`。脚本在临时目录重建确认稿和旧版输入，检查五类异常并与仓库文件比对。当前版本应显示 `288 checks, 0 failed` 和两行 `PASS`，详见[运行记录](experiments/evidence/handoff.txt)。通用校验器支持草稿，接棒时还要检查确认状态、非空摘要及所有待决事项。
+
 ## 你拿到什么
 
 | 文件 | 用途 | 什么时候读 |
@@ -10,7 +14,7 @@
 | `cases/travel/legacy-input.json` | 旧版能直接吃的 `requirements` + `design` 两个对象 | 要送旧版工作台或离线回放时 |
 | `cases/travel/spec.brief.md` | ≤4000 字的规格正文（工作台输入框有硬上限） | 粘进工作台 `/api/decompose` |
 | `cases/travel/spec.json` | 确认前草稿（v0.9，含 4 条待确认项） | 要看「确认改了什么」时 |
-| `tools/validate-spec.mjs` | 导入校验器，276 项判定 | 你接手前先跑一次 |
+| `tools/validate-spec.mjs` | 导入校验器，288 项判定 | 你接手前先跑一次 |
 | `tools/to-legacy.mjs` | 完整规格 → 旧版视图 + 正文 | 规格改版后重新生成 |
 | `tools/diff-spec.mjs` | 两版逐字段对比 | 规格改版后留痕 |
 
@@ -19,7 +23,7 @@
 ```bash
 # 1. 校验：确认你读到的是已确认版本，且摘要与内容一致
 node spec/tools/validate-spec.mjs spec/cases/travel/spec.confirmed.json
-# 期望：判定=通过，276 项，不通过 0，status=confirmed，摘要 sha256:479b249e…
+# 期望：判定=通过，288 项，不通过 0，status=confirmed，摘要 sha256:479b249e…
 
 # 2. 转旧版视图（规格没改就不用重跑，仓库里已生成）
 node spec/tools/to-legacy.mjs spec/cases/travel/spec.confirmed.json spec/cases/travel
@@ -103,5 +107,4 @@ v1.0 里 4 条待确认项已裁定（保留首次、允许超时并提示、0.5
 
 1. 工作台规格输入有 4000 字硬上限，`spec.brief.md` 已压到 3753 字；再加需求会超限，需要拆规格或换输入方式。
 2. 旧版 `design.contract` 上限 600 字、`design` 上限 800 字，复杂契约只能压缩，完整版在 `spec.confirmed.json`。
-3. 本轮两次生成都由本机 `deepseek-flash` 完成（无 API 密钥），对照结论只对本案例成立；
-   有密钥后建议用工作台重跑一次，把结果 JSON 一起存档（见 `experiments/README.md`）。
+3. 两份样例可离线比较字段覆盖情况。原始模型请求和响应尚未核实，模型来源及调用成本待在线复跑确认。
