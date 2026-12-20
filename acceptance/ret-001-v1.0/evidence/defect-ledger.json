@@ -1,0 +1,147 @@
+{
+  "generatedAt": "2026-12-19T09:40:04.152Z",
+  "moduleLegend": {
+    "M4": {
+      "name": "退款指令与对账",
+      "tasks": [
+        "T5",
+        "T11",
+        "T17",
+        "T21"
+      ],
+      "ownerFile": "src/application/refundOrchestrator.js"
+    },
+    "M5": {
+      "name": "买家进度页与客服工作台",
+      "tasks": [
+        "T6",
+        "T12",
+        "T18"
+      ],
+      "ownerFile": "src/ui/"
+    }
+  },
+  "note": "M1~M6 是业务模块编号，与组员编号无对应关系；台账按模块任务编号派发与核销。",
+  "defects": [
+    {
+      "id": "DEF-M4",
+      "module": "M4",
+      "task": "T5",
+      "title": "重复成功流水（响应丢失后重复退款）",
+      "evidence": "chain.json / results.tap (TC4-AC07-01, AC-11)",
+      "assignedTo": "M4/T5",
+      "status": "已关闭"
+    },
+    {
+      "id": "DEF-M5",
+      "module": "M5",
+      "task": "T6",
+      "title": "窄屏按钮遮挡（390 宽真实点击被挡）",
+      "evidence": "views.json / *390.png (AC-09)",
+      "assignedTo": "M5/T6",
+      "status": "已关闭"
+    }
+  ],
+  "scenarios": [
+    {
+      "runId": "run-bad",
+      "verdict": "不发布",
+      "issues": [
+        "M5",
+        "M4"
+      ],
+      "failedCases": [
+        "AC-09",
+        "AC-11"
+      ],
+      "defectStates": {
+        "DEF-M4": "未关闭",
+        "DEF-M5": "未关闭"
+      },
+      "releaseDecision": "拒绝发布"
+    },
+    {
+      "runId": "only-M4-fixed",
+      "verdict": "不发布",
+      "issues": [
+        "M5"
+      ],
+      "failedCases": [
+        "AC-09"
+      ],
+      "defectStates": {
+        "DEF-M4": "已关闭",
+        "DEF-M5": "未关闭"
+      },
+      "releaseDecision": "拒绝发布"
+    },
+    {
+      "runId": "RET-001",
+      "verdict": "可发布",
+      "issues": [],
+      "failedCases": [],
+      "defectStates": {
+        "DEF-M4": "已关闭",
+        "DEF-M5": "已关闭"
+      },
+      "releaseDecision": "可发布"
+    }
+  ],
+  "demonstration": {
+    "initial": {
+      "verdict": "不发布",
+      "release": "拒绝发布",
+      "states": {
+        "DEF-M4": "未关闭",
+        "DEF-M5": "未关闭"
+      }
+    },
+    "afterM4Fixed": {
+      "verdict": "不发布",
+      "release": "拒绝发布",
+      "states": {
+        "DEF-M4": "已关闭",
+        "DEF-M5": "未关闭"
+      },
+      "note": "第一项(DEF-M4)已关闭、第二项(DEF-M5)未关闭，仍拒绝发布"
+    },
+    "afterFullRegression": {
+      "verdict": "可发布",
+      "release": "可发布",
+      "states": {
+        "DEF-M4": "已关闭",
+        "DEF-M5": "已关闭"
+      },
+      "note": "完整回归全部通过，方可发布"
+    }
+  },
+  "timeline": [
+    {
+      "step": 1,
+      "action": "run-bad 双缺陷注入",
+      "result": "不发布",
+      "release": "拒绝发布"
+    },
+    {
+      "step": 2,
+      "action": "修复 M4 后 only-M4-fixed",
+      "result": "不发布",
+      "release": "拒绝发布",
+      "states": {
+        "DEF-M4": "已关闭",
+        "DEF-M5": "未关闭"
+      }
+    },
+    {
+      "step": 3,
+      "action": "完整回归 RET-001",
+      "result": "可发布",
+      "release": "可发布",
+      "states": {
+        "DEF-M4": "已关闭",
+        "DEF-M5": "已关闭"
+      }
+    }
+  ],
+  "verdict": "PASS"
+}

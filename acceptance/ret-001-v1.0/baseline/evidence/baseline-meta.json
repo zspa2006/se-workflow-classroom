@@ -1,0 +1,31 @@
+{
+  "label": "示例基准（非本轮交付，防止误测旧样例）",
+  "sourcePath": "examples/ret-001 (镜像到 baseline/project)",
+  "nodeVersion": "v24.13.0",
+  "exitCode": 0,
+  "command": "node verify/start.cjs --full",
+  "version": "1.0.0",
+  "runIdNote": "示例基准不带3号runId；本轮交付runId=c01655ec-ab17-4962-afb1-10cd06ed5b9b",
+  "summary": {
+    "verdict": "可发布",
+    "passed": 149,
+    "counts": [
+      145,
+      4
+    ],
+    "ac": 12,
+    "p95Ms": 8.56,
+    "loadMode": "新运行",
+    "finished": "2026-12-19T09:29:19.831Z"
+  },
+  "load": {
+    "started": "2026-12-19T09:19:08.659Z",
+    "ended": "2026-12-19T09:29:08.679Z",
+    "users": 20,
+    "seconds": 600,
+    "count": 12000,
+    "p95Ms": 8.56,
+    "pass": true
+  },
+  "generatedAt": "2026-12-19T09:29:28.415Z"
+}

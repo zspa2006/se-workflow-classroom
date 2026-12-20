@@ -1,0 +1,45 @@
+[
+  {
+    "runId": "run-bad",
+    "verdict": "不发布",
+    "issues": [
+      "M5",
+      "M4"
+    ],
+    "failedCases": [
+      "AC-09",
+      "AC-11"
+    ],
+    "defectStates": {
+      "DEF-M4": "未关闭",
+      "DEF-M5": "未关闭"
+    },
+    "releaseDecision": "拒绝发布"
+  },
+  {
+    "runId": "only-M4-fixed",
+    "verdict": "不发布",
+    "issues": [
+      "M5"
+    ],
+    "failedCases": [
+      "AC-09"
+    ],
+    "defectStates": {
+      "DEF-M4": "已关闭",
+      "DEF-M5": "未关闭"
+    },
+    "releaseDecision": "拒绝发布"
+  },
+  {
+    "runId": "RET-001",
+    "verdict": "可发布",
+    "issues": [],
+    "failedCases": [],
+    "defectStates": {
+      "DEF-M4": "已关闭",
+      "DEF-M5": "已关闭"
+    },
+    "releaseDecision": "可发布"
+  }
+]

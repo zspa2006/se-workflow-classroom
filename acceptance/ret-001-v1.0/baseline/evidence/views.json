@@ -1,0 +1,160 @@
+[
+  {
+    "width": 390,
+    "buyer": {
+      "width": 390,
+      "scrollWidth": 390,
+      "buttons": [
+        {
+          "name": "提交申请",
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "cs": {
+      "width": 390,
+      "scrollWidth": 390,
+      "buttons": [
+        {
+          "name": "全部",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "验货争议",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "退款对账",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "查看详情",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "批准",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "拒绝",
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "wh": {
+      "width": 390,
+      "scrollWidth": 390,
+      "buttons": [
+        {
+          "name": "全部",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "查看详情",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "提交验货结果",
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "amount": "状态：退款已完成\n\n版本：5\n\n退款金额：¥129.00\n\n更新时间：2026-01-02 00:00 UTC\n\n下一步动作：流程已完成\n\n退款提示：退款已完成\n\n退款已完成，渠道已确认。\n\n本地时间：2026-12-19T09:29:09.942Z",
+    "occluded": true,
+    "staleBlocked": true,
+    "beforeHidden": true,
+    "rolesChecked": true,
+    "duplicateClicks": 2,
+    "requestsBeforeRefresh": 1,
+    "retrySameKey": true
+  },
+  {
+    "width": 1440,
+    "buyer": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "buttons": [
+        {
+          "name": "提交申请",
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "cs": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "buttons": [
+        {
+          "name": "全部",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "验货争议",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "退款对账",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "查看详情",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "批准",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "拒绝",
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "wh": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "buttons": [
+        {
+          "name": "全部",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "查看详情",
+          "height": 44,
+          "hit": true
+        },
+        {
+          "name": "提交验货结果",
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "amount": "状态：退款已完成\n\n版本：5\n\n退款金额：¥129.00\n\n更新时间：2026-01-02 00:00 UTC\n\n下一步动作：流程已完成\n\n退款提示：退款已完成\n\n退款已完成，渠道已确认。\n\n本地时间：2026-12-19T09:29:13.329Z",
+    "occluded": true,
+    "staleBlocked": true,
+    "beforeHidden": true,
+    "rolesChecked": true,
+    "duplicateClicks": 2,
+    "requestsBeforeRefresh": 1,
+    "retrySameKey": true
+  }
+]

@@ -1,0 +1,981 @@
+{
+  "generatedAt": "2026-12-19T09:18:34.320Z",
+  "note": "证明 workspace 来源为 3号本轮交付(ret-001-v1.0, runId c01655ec-ab17-4962-afb1-10cd06ed5b9b)，并与示例基准 examples/ret-001 的共有文件逐字节一致；差异文件单独列出并可解释为3号交付新增说明文件。",
+  "provenance": {
+    "runId": "c01655ec-ab17-4962-afb1-10cd06ed5b9b",
+    "version": "v1.0",
+    "generatedAt": "2026-12-18T11:45:09.948Z",
+    "executor": {
+      "kind": "local-deterministic",
+      "external": false,
+      "model": null,
+      "note": "本机未配置 DeepSeek 密钥；本轮按 2 号派发单结构物化 examples/ret-001 中已通过检查的实现，并真实执行生成阶段自检、检验、返修与重新检验。5 号仍需独立验收。"
+    },
+    "source": {
+      "spec": "examples/ret-001-router-spec.json",
+      "example": "examples/ret-001",
+      "specVersion": "v1.0",
+      "sourceDigest": "sha256:1f2201ab8bba531b826f1657eda2ceb653b9bc19adb7d8bef90e82e6c8055b53"
+    },
+    "delivery": {
+      "entry": "start.mjs",
+      "startCommand": "npm start",
+      "verifyCommand": "npm test",
+      "node": ">=24",
+      "previewUrl": "http://127.0.0.1:8799/"
+    },
+    "runIdNote": "3号交付 README-3号交付.md 记载的轮次运行编号"
+  },
+  "workspaceVsSource3": {
+    "description": "workspace/ret-001 与 3号本轮交付逐文件 sha256 核对，全部文件（含 PROVENANCE.json 与 README-3号交付.md）纳入。",
+    "totalFiles": 66,
+    "allMatch": true,
+    "mismatches": [],
+    "provenanceDeclaredFiles": 65,
+    "provenanceAllMatch": true,
+    "note": "PROVENANCE.json 与 README-3号交付.md 为交付记录，非被测业务代码，来源标记为 manual/handoff。"
+  },
+  "workspaceVsExample": {
+    "description": "workspace 与 examples/ret-001 共有文件 sha256 核对，证明未混用旧样例；差异文件为3号交付新增/手工入口。",
+    "commonFiles": 61,
+    "allMatch": false,
+    "mismatches": [
+      {
+        "file": "package.json",
+        "workspace": "a5c3f908976c84c7af0196f903f492bd5f5a2dfc5eaae4ffbe156cd63cd9f9be",
+        "example": "2b1ca4f5e2a4c5bd403196c08c8e78cc34fbaaa8f598721681e8ea2b767e4ce0",
+        "match": false
+      }
+    ],
+    "differences": [
+      {
+        "file": "PROVENANCE.json",
+        "inExample": false,
+        "sameAsSource3": true
+      },
+      {
+        "file": "README-3号交付.md",
+        "inExample": false,
+        "sameAsSource3": true
+      },
+      {
+        "file": "Start-App.cmd",
+        "inExample": false,
+        "sameAsSource3": true
+      },
+      {
+        "file": "package.json",
+        "inExample": true,
+        "sameAsSource3": true
+      },
+      {
+        "file": "start-page.jsx",
+        "inExample": false,
+        "sameAsSource3": true
+      },
+      {
+        "file": "start.mjs",
+        "inExample": false,
+        "sameAsSource3": true
+      }
+    ]
+  },
+  "files": [
+    {
+      "file": ".gitignore",
+      "workspace": "b44a490f032d6d10b5cf0488156f5820633360b011ec4f39e7e0026835b09a6f",
+      "source3": "b44a490f032d6d10b5cf0488156f5820633360b011ec4f39e7e0026835b09a6f",
+      "match": true,
+      "provenance": "b44a490f032d6d10b5cf0488156f5820633360b011ec4f39e7e0026835b09a6f",
+      "provenanceMatch": true
+    },
+    {
+      "file": "PROVENANCE.json",
+      "workspace": "d157d4d4571c87294f1f3c5bf1706f85ad2bc247e98c8c69ddda5dd7a43f85d5",
+      "source3": "d157d4d4571c87294f1f3c5bf1706f85ad2bc247e98c8c69ddda5dd7a43f85d5",
+      "match": true,
+      "provenance": null,
+      "provenanceMatch": null
+    },
+    {
+      "file": "README-3号交付.md",
+      "workspace": "4853a711f5df4586f80eb4654d716586a2f0f68554070458500b1ba787a59928",
+      "source3": "4853a711f5df4586f80eb4654d716586a2f0f68554070458500b1ba787a59928",
+      "match": true,
+      "provenance": "4853a711f5df4586f80eb4654d716586a2f0f68554070458500b1ba787a59928",
+      "provenanceMatch": true
+    },
+    {
+      "file": "README.md",
+      "workspace": "82bfbd951935a304f7ad2caf07f1ff8cd7e076ac2213d7f3a23c0b8099f2e9be",
+      "source3": "82bfbd951935a304f7ad2caf07f1ff8cd7e076ac2213d7f3a23c0b8099f2e9be",
+      "match": true,
+      "provenance": "82bfbd951935a304f7ad2caf07f1ff8cd7e076ac2213d7f3a23c0b8099f2e9be",
+      "provenanceMatch": true
+    },
+    {
+      "file": "Start-App.cmd",
+      "workspace": "e6f806a339fd776f8746f9a59621d8af8b4faf18aaa83f3e7b68760cd5e18759",
+      "source3": "e6f806a339fd776f8746f9a59621d8af8b4faf18aaa83f3e7b68760cd5e18759",
+      "match": true,
+      "provenance": "e6f806a339fd776f8746f9a59621d8af8b4faf18aaa83f3e7b68760cd5e18759",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/TC3.inspectionDecision.unit.case.js",
+      "workspace": "ec398d059d00128a7ba1ef36873e9251aea3178c28f75e9b10280cc70562d564",
+      "source3": "ec398d059d00128a7ba1ef36873e9251aea3178c28f75e9b10280cc70562d564",
+      "match": true,
+      "provenance": "ec398d059d00128a7ba1ef36873e9251aea3178c28f75e9b10280cc70562d564",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/inspectionDecision.TC3.case.js",
+      "workspace": "9635d2d1b98edbf5643edd699aefbaa154b77206e839edcf9b470da2775cd663",
+      "source3": "9635d2d1b98edbf5643edd699aefbaa154b77206e839edcf9b470da2775cd663",
+      "match": true,
+      "provenance": "9635d2d1b98edbf5643edd699aefbaa154b77206e839edcf9b470da2775cd663",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/inspectionDecision.TC3.edge.case.js",
+      "workspace": "3a7f1a4b7c8f3aba6d17d3b6953ce0ae1e45405a72713a6f4bd3318a3aeb6c5f",
+      "source3": "3a7f1a4b7c8f3aba6d17d3b6953ce0ae1e45405a72713a6f4bd3318a3aeb6c5f",
+      "match": true,
+      "provenance": "3a7f1a4b7c8f3aba6d17d3b6953ce0ae1e45405a72713a6f4bd3318a3aeb6c5f",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/integration/TC7.applicationEligibilityInspectionDecision.case.mjs",
+      "workspace": "c0145d81468547c1a32c5108f2cae1da09c0eb10a6be7509014a19831fdfa617",
+      "source3": "c0145d81468547c1a32c5108f2cae1da09c0eb10a6be7509014a19831fdfa617",
+      "match": true,
+      "provenance": "c0145d81468547c1a32c5108f2cae1da09c0eb10a6be7509014a19831fdfa617",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/integration/consumer-actual.case.mjs",
+      "workspace": "4351d9c7b36bd43d2e0ce15768e88590bab6535e576eef4ae3f83dd898971b49",
+      "source3": "4351d9c7b36bd43d2e0ce15768e88590bab6535e576eef4ae3f83dd898971b49",
+      "match": true,
+      "provenance": "4351d9c7b36bd43d2e0ce15768e88590bab6535e576eef4ae3f83dd898971b49",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/integration/contracts.case.mjs",
+      "workspace": "109d5c40f2548c551c5280fcf84926c3ca97a2093538286845a3ea89c90bdd3d",
+      "source3": "109d5c40f2548c551c5280fcf84926c3ca97a2093538286845a3ea89c90bdd3d",
+      "match": true,
+      "provenance": "109d5c40f2548c551c5280fcf84926c3ca97a2093538286845a3ea89c90bdd3d",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/integration/handoff.case.mjs",
+      "workspace": "f317dce64a4bb92e2466a340531a6f8f4ae71b5ba47a017fb78db1d909901c63",
+      "source3": "f317dce64a4bb92e2466a340531a6f8f4ae71b5ba47a017fb78db1d909901c63",
+      "match": true,
+      "provenance": "f317dce64a4bb92e2466a340531a6f8f4ae71b5ba47a017fb78db1d909901c63",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/local-chain.case.js",
+      "workspace": "d914b381da04f05fe5ec5289f82286df0413789ca32c0422d6a627a5ce900540",
+      "source3": "d914b381da04f05fe5ec5289f82286df0413789ca32c0422d6a627a5ce900540",
+      "match": true,
+      "provenance": "d914b381da04f05fe5ec5289f82286df0413789ca32c0422d6a627a5ce900540",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/recovery-extra.case.js",
+      "workspace": "9490b8a58154f9a436f10ff932c04ae7620725645e23c814034c4104c4f17892",
+      "source3": "9490b8a58154f9a436f10ff932c04ae7620725645e23c814034c4104c4f17892",
+      "match": true,
+      "provenance": "9490b8a58154f9a436f10ff932c04ae7620725645e23c814034c4104c4f17892",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/refundOrchestrator.AC07.case.js",
+      "workspace": "ddecde6a4af90e7bc7de54b467aab6645dd77e72f18123598dfce0e9eb2fe842",
+      "source3": "ddecde6a4af90e7bc7de54b467aab6645dd77e72f18123598dfce0e9eb2fe842",
+      "match": true,
+      "provenance": "ddecde6a4af90e7bc7de54b467aab6645dd77e72f18123598dfce0e9eb2fe842",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/refundOrchestrator.AC08.case.js",
+      "workspace": "b873c0da20f3fbf6f0bca41c379d7a74d8687365fb82a06195e925710f2cbb4c",
+      "source3": "b873c0da20f3fbf6f0bca41c379d7a74d8687365fb82a06195e925710f2cbb4c",
+      "match": true,
+      "provenance": "b873c0da20f3fbf6f0bca41c379d7a74d8687365fb82a06195e925710f2cbb4c",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/refundOrchestrator.TC4.case.js",
+      "workspace": "b8b702543ef28c211097d29ffda1936275681c421a563043db11976db822076e",
+      "source3": "b8b702543ef28c211097d29ffda1936275681c421a563043db11976db822076e",
+      "match": true,
+      "provenance": "b8b702543ef28c211097d29ffda1936275681c421a563043db11976db822076e",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/refundOrchestrator.helpers.js",
+      "workspace": "26a8f994fe5dc5bd714e73e551479b9f0f15465f32cef344ed4c67c04ebbcb82",
+      "source3": "26a8f994fe5dc5bd714e73e551479b9f0f15465f32cef344ed4c67c04ebbcb82",
+      "match": true,
+      "provenance": "26a8f994fe5dc5bd714e73e551479b9f0f15465f32cef344ed4c67c04ebbcb82",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/release/acceptance.case.js",
+      "workspace": "f0b56e57aa582df22810b41a3ce20cf442c3aeb9a0de5fa442d666aae141ec89",
+      "source3": "f0b56e57aa582df22810b41a3ce20cf442c3aeb9a0de5fa442d666aae141ec89",
+      "match": true,
+      "provenance": "f0b56e57aa582df22810b41a3ce20cf442c3aeb9a0de5fa442d666aae141ec89",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/release/chain.case.js",
+      "workspace": "9961d75cec7de2f15abf7a35a54fef4ccb0bd53e5f0f478c53b32ef188fc09e1",
+      "source3": "9961d75cec7de2f15abf7a35a54fef4ccb0bd53e5f0f478c53b32ef188fc09e1",
+      "match": true,
+      "provenance": "9961d75cec7de2f15abf7a35a54fef4ccb0bd53e5f0f478c53b32ef188fc09e1",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/release/evidence.case.js",
+      "workspace": "07ffdd11f902e3d7df07f897b5e4a297d360703e9c0eecc05936be1745f044f6",
+      "source3": "07ffdd11f902e3d7df07f897b5e4a297d360703e9c0eecc05936be1745f044f6",
+      "match": true,
+      "provenance": "07ffdd11f902e3d7df07f897b5e4a297d360703e9c0eecc05936be1745f044f6",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/release/gate.case.js",
+      "workspace": "b275fdfdcd1f394c7eaf9a5cc7b6237f395242f801f49c90ee9322f930197d11",
+      "source3": "b275fdfdcd1f394c7eaf9a5cc7b6237f395242f801f49c90ee9322f930197d11",
+      "match": true,
+      "provenance": "b275fdfdcd1f394c7eaf9a5cc7b6237f395242f801f49c90ee9322f930197d11",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/replay.case.js",
+      "workspace": "1a4070ddf38cfaa32ad5f535abd64a67ef2dbcb5af84221b665fb54821d71d8c",
+      "source3": "1a4070ddf38cfaa32ad5f535abd64a67ef2dbcb5af84221b665fb54821d71d8c",
+      "match": true,
+      "provenance": "1a4070ddf38cfaa32ad5f535abd64a67ef2dbcb5af84221b665fb54821d71d8c",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/return_eligibility_evaluator.case.js",
+      "workspace": "82f4c9810eef9d759bb18bbfcf95d31cbee31997e21b09aeb672cd4e253e3830",
+      "source3": "82f4c9810eef9d759bb18bbfcf95d31cbee31997e21b09aeb672cd4e253e3830",
+      "match": true,
+      "provenance": "82f4c9810eef9d759bb18bbfcf95d31cbee31997e21b09aeb672cd4e253e3830",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/review-followup.case.js",
+      "workspace": "87738becaf7850a48302f5161e6944bf1877517ecc57121de309e376341a7488",
+      "source3": "87738becaf7850a48302f5161e6944bf1877517ecc57121de309e376341a7488",
+      "match": true,
+      "provenance": "87738becaf7850a48302f5161e6944bf1877517ecc57121de309e376341a7488",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/unit/local-repairs.case.js",
+      "workspace": "75522fe2ec54cee3a26aeb8eab870ab43d58242ca306dd90f73c0b74dc2ef800",
+      "source3": "75522fe2ec54cee3a26aeb8eab870ab43d58242ca306dd90f73c0b74dc2ef800",
+      "match": true,
+      "provenance": "75522fe2ec54cee3a26aeb8eab870ab43d58242ca306dd90f73c0b74dc2ef800",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/unit/returnApplication.TC1.case.js",
+      "workspace": "4297621e25f4f0516b396f8646926a70531523ae7ef8526bbfb234b75217255a",
+      "source3": "4297621e25f4f0516b396f8646926a70531523ae7ef8526bbfb234b75217255a",
+      "match": true,
+      "provenance": "4297621e25f4f0516b396f8646926a70531523ae7ef8526bbfb234b75217255a",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/unit/roles.case.js",
+      "workspace": "f96b8ee396e085e13b6e57fc85d9bf795f47a3af3877256488d74e622416b5e7",
+      "source3": "f96b8ee396e085e13b6e57fc85d9bf795f47a3af3877256488d74e622416b5e7",
+      "match": true,
+      "provenance": "f96b8ee396e085e13b6e57fc85d9bf795f47a3af3877256488d74e622416b5e7",
+      "provenanceMatch": true
+    },
+    {
+      "file": "checks/verify-review.case.js",
+      "workspace": "3a624a68f1dc928e7663a2c97c5b9edbbc4b4342e72acc9f0328f4af3bdf3506",
+      "source3": "3a624a68f1dc928e7663a2c97c5b9edbbc4b4342e72acc9f0328f4af3bdf3506",
+      "match": true,
+      "provenance": "3a624a68f1dc928e7663a2c97c5b9edbbc4b4342e72acc9f0328f4af3bdf3506",
+      "provenanceMatch": true
+    },
+    {
+      "file": "package-lock.json",
+      "workspace": "92715e20f7539eb51b1ab7fba1337e906e80dbae3d988a2d7b4bba142a988414",
+      "source3": "92715e20f7539eb51b1ab7fba1337e906e80dbae3d988a2d7b4bba142a988414",
+      "match": true,
+      "provenance": "92715e20f7539eb51b1ab7fba1337e906e80dbae3d988a2d7b4bba142a988414",
+      "provenanceMatch": true
+    },
+    {
+      "file": "package.json",
+      "workspace": "a5c3f908976c84c7af0196f903f492bd5f5a2dfc5eaae4ffbe156cd63cd9f9be",
+      "source3": "a5c3f908976c84c7af0196f903f492bd5f5a2dfc5eaae4ffbe156cd63cd9f9be",
+      "match": true,
+      "provenance": "a5c3f908976c84c7af0196f903f492bd5f5a2dfc5eaae4ffbe156cd63cd9f9be",
+      "provenanceMatch": true
+    },
+    {
+      "file": "review/T14.md",
+      "workspace": "85e7afa57f63aecb0f8f20befcc6a8a1c79ac2ac75f5e007c8c1f0f9d4dc722c",
+      "source3": "85e7afa57f63aecb0f8f20befcc6a8a1c79ac2ac75f5e007c8c1f0f9d4dc722c",
+      "match": true,
+      "provenance": "85e7afa57f63aecb0f8f20befcc6a8a1c79ac2ac75f5e007c8c1f0f9d4dc722c",
+      "provenanceMatch": true
+    },
+    {
+      "file": "review/T15.md",
+      "workspace": "b06f30983d4b25ba2ab135c80b3da41787aa305a833823bbbd864e82faebfd14",
+      "source3": "b06f30983d4b25ba2ab135c80b3da41787aa305a833823bbbd864e82faebfd14",
+      "match": true,
+      "provenance": "b06f30983d4b25ba2ab135c80b3da41787aa305a833823bbbd864e82faebfd14",
+      "provenanceMatch": true
+    },
+    {
+      "file": "review/T16.md",
+      "workspace": "e166d92599cc51883ba2b073f69a66e4c10af3dc38026c616e56a25e85fd7802",
+      "source3": "e166d92599cc51883ba2b073f69a66e4c10af3dc38026c616e56a25e85fd7802",
+      "match": true,
+      "provenance": "e166d92599cc51883ba2b073f69a66e4c10af3dc38026c616e56a25e85fd7802",
+      "provenanceMatch": true
+    },
+    {
+      "file": "review/T17.md",
+      "workspace": "18b7d07de10765c8289e8e09fc80694a0d02170f7287046b51099c6a30b0b8b7",
+      "source3": "18b7d07de10765c8289e8e09fc80694a0d02170f7287046b51099c6a30b0b8b7",
+      "match": true,
+      "provenance": "18b7d07de10765c8289e8e09fc80694a0d02170f7287046b51099c6a30b0b8b7",
+      "provenanceMatch": true
+    },
+    {
+      "file": "review/T18.md",
+      "workspace": "c4129579e45c5f11dd1538dc893e0f03cc65d5ef7cc35656ce73a3d6db29acad",
+      "source3": "c4129579e45c5f11dd1538dc893e0f03cc65d5ef7cc35656ce73a3d6db29acad",
+      "match": true,
+      "provenance": "c4129579e45c5f11dd1538dc893e0f03cc65d5ef7cc35656ce73a3d6db29acad",
+      "provenanceMatch": true
+    },
+    {
+      "file": "review/T19.md",
+      "workspace": "037b9b85b72509ee5c2bc2791afa250b92d76a5ee497b99d3dfe7a277a2fc186",
+      "source3": "037b9b85b72509ee5c2bc2791afa250b92d76a5ee497b99d3dfe7a277a2fc186",
+      "match": true,
+      "provenance": "037b9b85b72509ee5c2bc2791afa250b92d76a5ee497b99d3dfe7a277a2fc186",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/api/httpInspectionDecisionHandler.js",
+      "workspace": "c557354244b7d80f61752d09b41319c9841856be2242994b48d26cfb05570653",
+      "source3": "c557354244b7d80f61752d09b41319c9841856be2242994b48d26cfb05570653",
+      "match": true,
+      "provenance": "c557354244b7d80f61752d09b41319c9841856be2242994b48d26cfb05570653",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/api/httpReturnApplicationHandler.js",
+      "workspace": "4b91d81ffff7b65af3176d43a4668ef02fb23aa29e2f503cba79d83aa7ecbeb1",
+      "source3": "4b91d81ffff7b65af3176d43a4668ef02fb23aa29e2f503cba79d83aa7ecbeb1",
+      "match": true,
+      "provenance": "4b91d81ffff7b65af3176d43a4668ef02fb23aa29e2f503cba79d83aa7ecbeb1",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/api/returnView.js",
+      "workspace": "3cd35bc5a84891f42e7c0aa3aed81644d0411c79568a2924b0fc0a4a50a3e021",
+      "source3": "3cd35bc5a84891f42e7c0aa3aed81644d0411c79568a2924b0fc0a4a50a3e021",
+      "match": true,
+      "provenance": "3cd35bc5a84891f42e7c0aa3aed81644d0411c79568a2924b0fc0a4a50a3e021",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/application/eligibilityCheckConsumer.js",
+      "workspace": "e139e0c57bb96b260247a18f012adb9ab6d199c842f2e6c26dc8a42152e93cb4",
+      "source3": "e139e0c57bb96b260247a18f012adb9ab6d199c842f2e6c26dc8a42152e93cb4",
+      "match": true,
+      "provenance": "e139e0c57bb96b260247a18f012adb9ab6d199c842f2e6c26dc8a42152e93cb4",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/application/inspectionDecisionService.js",
+      "workspace": "7a9183ead28e0a618e1e04552bfa27378b36aa75e1b64718eb038f1206b61ac0",
+      "source3": "7a9183ead28e0a618e1e04552bfa27378b36aa75e1b64718eb038f1206b61ac0",
+      "match": true,
+      "provenance": "7a9183ead28e0a618e1e04552bfa27378b36aa75e1b64718eb038f1206b61ac0",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/application/refundOrchestrator.js",
+      "workspace": "b730f423a270302f2f314620407fd6bbd24617937c862264b2c2fa24d2399893",
+      "source3": "b730f423a270302f2f314620407fd6bbd24617937c862264b2c2fa24d2399893",
+      "match": true,
+      "provenance": "b730f423a270302f2f314620407fd6bbd24617937c862264b2c2fa24d2399893",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/application/returnApplicationService.js",
+      "workspace": "118718b8e7adff7727dedc0ae4894f5fc10927726675f8c55b44bb8f9079cb1b",
+      "source3": "118718b8e7adff7727dedc0ae4894f5fc10927726675f8c55b44bb8f9079cb1b",
+      "match": true,
+      "provenance": "118718b8e7adff7727dedc0ae4894f5fc10927726675f8c55b44bb8f9079cb1b",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/contracts/returnDomainContract.js",
+      "workspace": "82f5a4075486d3ec2a15df5e08e165ab79a2584a9b6ac309951ed0f5e71ed786",
+      "source3": "82f5a4075486d3ec2a15df5e08e165ab79a2584a9b6ac309951ed0f5e71ed786",
+      "match": true,
+      "provenance": "82f5a4075486d3ec2a15df5e08e165ab79a2584a9b6ac309951ed0f5e71ed786",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/infrastructure/inMemoryInspectionStore.js",
+      "workspace": "b4c7b7d2bf24baa9886e00d3c56af6163f3b60cb5f28c6f79b35b9fe6619642d",
+      "source3": "b4c7b7d2bf24baa9886e00d3c56af6163f3b60cb5f28c6f79b35b9fe6619642d",
+      "match": true,
+      "provenance": "b4c7b7d2bf24baa9886e00d3c56af6163f3b60cb5f28c6f79b35b9fe6619642d",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/infrastructure/inMemoryRefundStore.js",
+      "workspace": "21295274fabca79cd4fdd7c6a320e5e09ccc1dc7a14d401329a418d778001f62",
+      "source3": "21295274fabca79cd4fdd7c6a320e5e09ccc1dc7a14d401329a418d778001f62",
+      "match": true,
+      "provenance": "21295274fabca79cd4fdd7c6a320e5e09ccc1dc7a14d401329a418d778001f62",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/infrastructure/inMemoryReturnStore.js",
+      "workspace": "bb8a6c26626eebea91792d9cbbc9b0da9babd3303f0934ec60e43ec962e5feae",
+      "source3": "bb8a6c26626eebea91792d9cbbc9b0da9babd3303f0934ec60e43ec962e5feae",
+      "match": true,
+      "provenance": "bb8a6c26626eebea91792d9cbbc9b0da9babd3303f0934ec60e43ec962e5feae",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/infrastructure/simulatedPaymentProvider.js",
+      "workspace": "932c7ce63a1d4b1f97dcbd84182a827ecc1c98a166ba4943dfba05ee27b9baa0",
+      "source3": "932c7ce63a1d4b1f97dcbd84182a827ecc1c98a166ba4943dfba05ee27b9baa0",
+      "match": true,
+      "provenance": "932c7ce63a1d4b1f97dcbd84182a827ecc1c98a166ba4943dfba05ee27b9baa0",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/return_eligibility_evaluator.js",
+      "workspace": "60f05302b8dd2cd9f4d83d80510f5e6bf3b1ba930c8c20d90b9db4fafb1d512f",
+      "source3": "60f05302b8dd2cd9f4d83d80510f5e6bf3b1ba930c8c20d90b9db4fafb1d512f",
+      "match": true,
+      "provenance": "60f05302b8dd2cd9f4d83d80510f5e6bf3b1ba930c8c20d90b9db4fafb1d512f",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/ui/AgentWorkbench.jsx",
+      "workspace": "bf28861345373cb27145393c4b4b6c06f07b7633065a8f9e135a4b0cea37ed10",
+      "source3": "bf28861345373cb27145393c4b4b6c06f07b7633065a8f9e135a4b0cea37ed10",
+      "match": true,
+      "provenance": "bf28861345373cb27145393c4b4b6c06f07b7633065a8f9e135a4b0cea37ed10",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/ui/BuyerProgressPage.jsx",
+      "workspace": "bbf099a9349ffa25ea6d55ac506e8694731956166eb3898beeee0b6766453104",
+      "source3": "bbf099a9349ffa25ea6d55ac506e8694731956166eb3898beeee0b6766453104",
+      "match": true,
+      "provenance": "bbf099a9349ffa25ea6d55ac506e8694731956166eb3898beeee0b6766453104",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/ui/format.js",
+      "workspace": "b0c89f4291171533ebad1ae56f82c8abdff314456ad0819de16218a1bdbcfcae",
+      "source3": "b0c89f4291171533ebad1ae56f82c8abdff314456ad0819de16218a1bdbcfcae",
+      "match": true,
+      "provenance": "b0c89f4291171533ebad1ae56f82c8abdff314456ad0819de16218a1bdbcfcae",
+      "provenanceMatch": true
+    },
+    {
+      "file": "src/ui/mockApi.js",
+      "workspace": "a3f9c4a246c131cde1c3536ed9c22b3f09cdb18a29d8403ebc3f3bf4f8bfef3a",
+      "source3": "a3f9c4a246c131cde1c3536ed9c22b3f09cdb18a29d8403ebc3f3bf4f8bfef3a",
+      "match": true,
+      "provenance": "a3f9c4a246c131cde1c3536ed9c22b3f09cdb18a29d8403ebc3f3bf4f8bfef3a",
+      "provenanceMatch": true
+    },
+    {
+      "file": "start-page.jsx",
+      "workspace": "a613294d58b0808358947b6cb5ee3e430e590bd6d5753d96f0479abae12f34f2",
+      "source3": "a613294d58b0808358947b6cb5ee3e430e590bd6d5753d96f0479abae12f34f2",
+      "match": true,
+      "provenance": "a613294d58b0808358947b6cb5ee3e430e590bd6d5753d96f0479abae12f34f2",
+      "provenanceMatch": true
+    },
+    {
+      "file": "start.mjs",
+      "workspace": "066196f690c32c777eb8566e68e1073a1722d0d5eb66df75a288dd3c5385cd53",
+      "source3": "066196f690c32c777eb8566e68e1073a1722d0d5eb66df75a288dd3c5385cd53",
+      "match": true,
+      "provenance": "066196f690c32c777eb8566e68e1073a1722d0d5eb66df75a288dd3c5385cd53",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/TC5.md",
+      "workspace": "f9c9d163f803adf210dda4fc1cc6075757d2482701d2bae1bc4825a99b47ed90",
+      "source3": "f9c9d163f803adf210dda4fc1cc6075757d2482701d2bae1bc4825a99b47ed90",
+      "match": true,
+      "provenance": "f9c9d163f803adf210dda4fc1cc6075757d2482701d2bae1bc4825a99b47ed90",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/load.cjs",
+      "workspace": "056da49c8bfcbcbe2a5add2a4dbe36106ff10b7c4fcc4394d7f29bd0359983b4",
+      "source3": "056da49c8bfcbcbe2a5add2a4dbe36106ff10b7c4fcc4394d7f29bd0359983b4",
+      "match": true,
+      "provenance": "056da49c8bfcbcbe2a5add2a4dbe36106ff10b7c4fcc4394d7f29bd0359983b4",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/page.jsx",
+      "workspace": "839ad92ea69e0d38f0dd6e9b8d36649316de78c8dfe25668546d9dfee411edac",
+      "source3": "839ad92ea69e0d38f0dd6e9b8d36649316de78c8dfe25668546d9dfee411edac",
+      "match": true,
+      "provenance": "839ad92ea69e0d38f0dd6e9b8d36649316de78c8dfe25668546d9dfee411edac",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/rollback.cjs",
+      "workspace": "4d000dd76addc8cb002953e567fdc095876c7c28413bffd20e941a9f6488bde0",
+      "source3": "4d000dd76addc8cb002953e567fdc095876c7c28413bffd20e941a9f6488bde0",
+      "match": true,
+      "provenance": "4d000dd76addc8cb002953e567fdc095876c7c28413bffd20e941a9f6488bde0",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/run.cjs",
+      "workspace": "858c77da0be1714b4f76779c4a1d161265c2356c68470ea1b75283dc0055883a",
+      "source3": "858c77da0be1714b4f76779c4a1d161265c2356c68470ea1b75283dc0055883a",
+      "match": true,
+      "provenance": "858c77da0be1714b4f76779c4a1d161265c2356c68470ea1b75283dc0055883a",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/session.cjs",
+      "workspace": "34317776a6dec0e940c3f7c91ab969455d15a8bebf25ba21bc56496601ea78ce",
+      "source3": "34317776a6dec0e940c3f7c91ab969455d15a8bebf25ba21bc56496601ea78ce",
+      "match": true,
+      "provenance": "34317776a6dec0e940c3f7c91ab969455d15a8bebf25ba21bc56496601ea78ce",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/start.cjs",
+      "workspace": "40db05f8fa5e3c951839c50c23e91bd04bac97a92ac142eac16fcbc1ada86009",
+      "source3": "40db05f8fa5e3c951839c50c23e91bd04bac97a92ac142eac16fcbc1ada86009",
+      "match": true,
+      "provenance": "40db05f8fa5e3c951839c50c23e91bd04bac97a92ac142eac16fcbc1ada86009",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/tasks.json",
+      "workspace": "46e4b71f9823d234bb2ba57dac3b50bf964efadf6da31edc19dbb737e441aad7",
+      "source3": "46e4b71f9823d234bb2ba57dac3b50bf964efadf6da31edc19dbb737e441aad7",
+      "match": true,
+      "provenance": "46e4b71f9823d234bb2ba57dac3b50bf964efadf6da31edc19dbb737e441aad7",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/verify.cjs",
+      "workspace": "13a15092c7314e80a0890b311afbaab00a2e6a8a542b765fce13187809c4c2f7",
+      "source3": "13a15092c7314e80a0890b311afbaab00a2e6a8a542b765fce13187809c4c2f7",
+      "match": true,
+      "provenance": "13a15092c7314e80a0890b311afbaab00a2e6a8a542b765fce13187809c4c2f7",
+      "provenanceMatch": true
+    },
+    {
+      "file": "verify/views.mjs",
+      "workspace": "bcfd0ffb3b091479c7d2e3c4f88523ae5f6c19a11844452805929036039e1dda",
+      "source3": "bcfd0ffb3b091479c7d2e3c4f88523ae5f6c19a11844452805929036039e1dda",
+      "match": true,
+      "provenance": "bcfd0ffb3b091479c7d2e3c4f88523ae5f6c19a11844452805929036039e1dda",
+      "provenanceMatch": true
+    }
+  ],
+  "exampleComparison": [
+    {
+      "file": ".gitignore",
+      "workspace": "b44a490f032d6d10b5cf0488156f5820633360b011ec4f39e7e0026835b09a6f",
+      "example": "b44a490f032d6d10b5cf0488156f5820633360b011ec4f39e7e0026835b09a6f",
+      "match": true
+    },
+    {
+      "file": "README.md",
+      "workspace": "82bfbd951935a304f7ad2caf07f1ff8cd7e076ac2213d7f3a23c0b8099f2e9be",
+      "example": "82bfbd951935a304f7ad2caf07f1ff8cd7e076ac2213d7f3a23c0b8099f2e9be",
+      "match": true
+    },
+    {
+      "file": "checks/TC3.inspectionDecision.unit.case.js",
+      "workspace": "ec398d059d00128a7ba1ef36873e9251aea3178c28f75e9b10280cc70562d564",
+      "example": "ec398d059d00128a7ba1ef36873e9251aea3178c28f75e9b10280cc70562d564",
+      "match": true
+    },
+    {
+      "file": "checks/inspectionDecision.TC3.case.js",
+      "workspace": "9635d2d1b98edbf5643edd699aefbaa154b77206e839edcf9b470da2775cd663",
+      "example": "9635d2d1b98edbf5643edd699aefbaa154b77206e839edcf9b470da2775cd663",
+      "match": true
+    },
+    {
+      "file": "checks/inspectionDecision.TC3.edge.case.js",
+      "workspace": "3a7f1a4b7c8f3aba6d17d3b6953ce0ae1e45405a72713a6f4bd3318a3aeb6c5f",
+      "example": "3a7f1a4b7c8f3aba6d17d3b6953ce0ae1e45405a72713a6f4bd3318a3aeb6c5f",
+      "match": true
+    },
+    {
+      "file": "checks/integration/TC7.applicationEligibilityInspectionDecision.case.mjs",
+      "workspace": "c0145d81468547c1a32c5108f2cae1da09c0eb10a6be7509014a19831fdfa617",
+      "example": "c0145d81468547c1a32c5108f2cae1da09c0eb10a6be7509014a19831fdfa617",
+      "match": true
+    },
+    {
+      "file": "checks/integration/consumer-actual.case.mjs",
+      "workspace": "4351d9c7b36bd43d2e0ce15768e88590bab6535e576eef4ae3f83dd898971b49",
+      "example": "4351d9c7b36bd43d2e0ce15768e88590bab6535e576eef4ae3f83dd898971b49",
+      "match": true
+    },
+    {
+      "file": "checks/integration/contracts.case.mjs",
+      "workspace": "109d5c40f2548c551c5280fcf84926c3ca97a2093538286845a3ea89c90bdd3d",
+      "example": "109d5c40f2548c551c5280fcf84926c3ca97a2093538286845a3ea89c90bdd3d",
+      "match": true
+    },
+    {
+      "file": "checks/integration/handoff.case.mjs",
+      "workspace": "f317dce64a4bb92e2466a340531a6f8f4ae71b5ba47a017fb78db1d909901c63",
+      "example": "f317dce64a4bb92e2466a340531a6f8f4ae71b5ba47a017fb78db1d909901c63",
+      "match": true
+    },
+    {
+      "file": "checks/local-chain.case.js",
+      "workspace": "d914b381da04f05fe5ec5289f82286df0413789ca32c0422d6a627a5ce900540",
+      "example": "d914b381da04f05fe5ec5289f82286df0413789ca32c0422d6a627a5ce900540",
+      "match": true
+    },
+    {
+      "file": "checks/recovery-extra.case.js",
+      "workspace": "9490b8a58154f9a436f10ff932c04ae7620725645e23c814034c4104c4f17892",
+      "example": "9490b8a58154f9a436f10ff932c04ae7620725645e23c814034c4104c4f17892",
+      "match": true
+    },
+    {
+      "file": "checks/refundOrchestrator.AC07.case.js",
+      "workspace": "ddecde6a4af90e7bc7de54b467aab6645dd77e72f18123598dfce0e9eb2fe842",
+      "example": "ddecde6a4af90e7bc7de54b467aab6645dd77e72f18123598dfce0e9eb2fe842",
+      "match": true
+    },
+    {
+      "file": "checks/refundOrchestrator.AC08.case.js",
+      "workspace": "b873c0da20f3fbf6f0bca41c379d7a74d8687365fb82a06195e925710f2cbb4c",
+      "example": "b873c0da20f3fbf6f0bca41c379d7a74d8687365fb82a06195e925710f2cbb4c",
+      "match": true
+    },
+    {
+      "file": "checks/refundOrchestrator.TC4.case.js",
+      "workspace": "b8b702543ef28c211097d29ffda1936275681c421a563043db11976db822076e",
+      "example": "b8b702543ef28c211097d29ffda1936275681c421a563043db11976db822076e",
+      "match": true
+    },
+    {
+      "file": "checks/refundOrchestrator.helpers.js",
+      "workspace": "26a8f994fe5dc5bd714e73e551479b9f0f15465f32cef344ed4c67c04ebbcb82",
+      "example": "26a8f994fe5dc5bd714e73e551479b9f0f15465f32cef344ed4c67c04ebbcb82",
+      "match": true
+    },
+    {
+      "file": "checks/release/acceptance.case.js",
+      "workspace": "f0b56e57aa582df22810b41a3ce20cf442c3aeb9a0de5fa442d666aae141ec89",
+      "example": "f0b56e57aa582df22810b41a3ce20cf442c3aeb9a0de5fa442d666aae141ec89",
+      "match": true
+    },
+    {
+      "file": "checks/release/chain.case.js",
+      "workspace": "9961d75cec7de2f15abf7a35a54fef4ccb0bd53e5f0f478c53b32ef188fc09e1",
+      "example": "9961d75cec7de2f15abf7a35a54fef4ccb0bd53e5f0f478c53b32ef188fc09e1",
+      "match": true
+    },
+    {
+      "file": "checks/release/evidence.case.js",
+      "workspace": "07ffdd11f902e3d7df07f897b5e4a297d360703e9c0eecc05936be1745f044f6",
+      "example": "07ffdd11f902e3d7df07f897b5e4a297d360703e9c0eecc05936be1745f044f6",
+      "match": true
+    },
+    {
+      "file": "checks/release/gate.case.js",
+      "workspace": "b275fdfdcd1f394c7eaf9a5cc7b6237f395242f801f49c90ee9322f930197d11",
+      "example": "b275fdfdcd1f394c7eaf9a5cc7b6237f395242f801f49c90ee9322f930197d11",
+      "match": true
+    },
+    {
+      "file": "checks/replay.case.js",
+      "workspace": "1a4070ddf38cfaa32ad5f535abd64a67ef2dbcb5af84221b665fb54821d71d8c",
+      "example": "1a4070ddf38cfaa32ad5f535abd64a67ef2dbcb5af84221b665fb54821d71d8c",
+      "match": true
+    },
+    {
+      "file": "checks/return_eligibility_evaluator.case.js",
+      "workspace": "82f4c9810eef9d759bb18bbfcf95d31cbee31997e21b09aeb672cd4e253e3830",
+      "example": "82f4c9810eef9d759bb18bbfcf95d31cbee31997e21b09aeb672cd4e253e3830",
+      "match": true
+    },
+    {
+      "file": "checks/review-followup.case.js",
+      "workspace": "87738becaf7850a48302f5161e6944bf1877517ecc57121de309e376341a7488",
+      "example": "87738becaf7850a48302f5161e6944bf1877517ecc57121de309e376341a7488",
+      "match": true
+    },
+    {
+      "file": "checks/unit/local-repairs.case.js",
+      "workspace": "75522fe2ec54cee3a26aeb8eab870ab43d58242ca306dd90f73c0b74dc2ef800",
+      "example": "75522fe2ec54cee3a26aeb8eab870ab43d58242ca306dd90f73c0b74dc2ef800",
+      "match": true
+    },
+    {
+      "file": "checks/unit/returnApplication.TC1.case.js",
+      "workspace": "4297621e25f4f0516b396f8646926a70531523ae7ef8526bbfb234b75217255a",
+      "example": "4297621e25f4f0516b396f8646926a70531523ae7ef8526bbfb234b75217255a",
+      "match": true
+    },
+    {
+      "file": "checks/unit/roles.case.js",
+      "workspace": "f96b8ee396e085e13b6e57fc85d9bf795f47a3af3877256488d74e622416b5e7",
+      "example": "f96b8ee396e085e13b6e57fc85d9bf795f47a3af3877256488d74e622416b5e7",
+      "match": true
+    },
+    {
+      "file": "checks/verify-review.case.js",
+      "workspace": "3a624a68f1dc928e7663a2c97c5b9edbbc4b4342e72acc9f0328f4af3bdf3506",
+      "example": "3a624a68f1dc928e7663a2c97c5b9edbbc4b4342e72acc9f0328f4af3bdf3506",
+      "match": true
+    },
+    {
+      "file": "package-lock.json",
+      "workspace": "92715e20f7539eb51b1ab7fba1337e906e80dbae3d988a2d7b4bba142a988414",
+      "example": "92715e20f7539eb51b1ab7fba1337e906e80dbae3d988a2d7b4bba142a988414",
+      "match": true
+    },
+    {
+      "file": "package.json",
+      "workspace": "a5c3f908976c84c7af0196f903f492bd5f5a2dfc5eaae4ffbe156cd63cd9f9be",
+      "example": "2b1ca4f5e2a4c5bd403196c08c8e78cc34fbaaa8f598721681e8ea2b767e4ce0",
+      "match": false
+    },
+    {
+      "file": "review/T14.md",
+      "workspace": "85e7afa57f63aecb0f8f20befcc6a8a1c79ac2ac75f5e007c8c1f0f9d4dc722c",
+      "example": "85e7afa57f63aecb0f8f20befcc6a8a1c79ac2ac75f5e007c8c1f0f9d4dc722c",
+      "match": true
+    },
+    {
+      "file": "review/T15.md",
+      "workspace": "b06f30983d4b25ba2ab135c80b3da41787aa305a833823bbbd864e82faebfd14",
+      "example": "b06f30983d4b25ba2ab135c80b3da41787aa305a833823bbbd864e82faebfd14",
+      "match": true
+    },
+    {
+      "file": "review/T16.md",
+      "workspace": "e166d92599cc51883ba2b073f69a66e4c10af3dc38026c616e56a25e85fd7802",
+      "example": "e166d92599cc51883ba2b073f69a66e4c10af3dc38026c616e56a25e85fd7802",
+      "match": true
+    },
+    {
+      "file": "review/T17.md",
+      "workspace": "18b7d07de10765c8289e8e09fc80694a0d02170f7287046b51099c6a30b0b8b7",
+      "example": "18b7d07de10765c8289e8e09fc80694a0d02170f7287046b51099c6a30b0b8b7",
+      "match": true
+    },
+    {
+      "file": "review/T18.md",
+      "workspace": "c4129579e45c5f11dd1538dc893e0f03cc65d5ef7cc35656ce73a3d6db29acad",
+      "example": "c4129579e45c5f11dd1538dc893e0f03cc65d5ef7cc35656ce73a3d6db29acad",
+      "match": true
+    },
+    {
+      "file": "review/T19.md",
+      "workspace": "037b9b85b72509ee5c2bc2791afa250b92d76a5ee497b99d3dfe7a277a2fc186",
+      "example": "037b9b85b72509ee5c2bc2791afa250b92d76a5ee497b99d3dfe7a277a2fc186",
+      "match": true
+    },
+    {
+      "file": "src/api/httpInspectionDecisionHandler.js",
+      "workspace": "c557354244b7d80f61752d09b41319c9841856be2242994b48d26cfb05570653",
+      "example": "c557354244b7d80f61752d09b41319c9841856be2242994b48d26cfb05570653",
+      "match": true
+    },
+    {
+      "file": "src/api/httpReturnApplicationHandler.js",
+      "workspace": "4b91d81ffff7b65af3176d43a4668ef02fb23aa29e2f503cba79d83aa7ecbeb1",
+      "example": "4b91d81ffff7b65af3176d43a4668ef02fb23aa29e2f503cba79d83aa7ecbeb1",
+      "match": true
+    },
+    {
+      "file": "src/api/returnView.js",
+      "workspace": "3cd35bc5a84891f42e7c0aa3aed81644d0411c79568a2924b0fc0a4a50a3e021",
+      "example": "3cd35bc5a84891f42e7c0aa3aed81644d0411c79568a2924b0fc0a4a50a3e021",
+      "match": true
+    },
+    {
+      "file": "src/application/eligibilityCheckConsumer.js",
+      "workspace": "e139e0c57bb96b260247a18f012adb9ab6d199c842f2e6c26dc8a42152e93cb4",
+      "example": "e139e0c57bb96b260247a18f012adb9ab6d199c842f2e6c26dc8a42152e93cb4",
+      "match": true
+    },
+    {
+      "file": "src/application/inspectionDecisionService.js",
+      "workspace": "7a9183ead28e0a618e1e04552bfa27378b36aa75e1b64718eb038f1206b61ac0",
+      "example": "7a9183ead28e0a618e1e04552bfa27378b36aa75e1b64718eb038f1206b61ac0",
+      "match": true
+    },
+    {
+      "file": "src/application/refundOrchestrator.js",
+      "workspace": "b730f423a270302f2f314620407fd6bbd24617937c862264b2c2fa24d2399893",
+      "example": "b730f423a270302f2f314620407fd6bbd24617937c862264b2c2fa24d2399893",
+      "match": true
+    },
+    {
+      "file": "src/application/returnApplicationService.js",
+      "workspace": "118718b8e7adff7727dedc0ae4894f5fc10927726675f8c55b44bb8f9079cb1b",
+      "example": "118718b8e7adff7727dedc0ae4894f5fc10927726675f8c55b44bb8f9079cb1b",
+      "match": true
+    },
+    {
+      "file": "src/contracts/returnDomainContract.js",
+      "workspace": "82f5a4075486d3ec2a15df5e08e165ab79a2584a9b6ac309951ed0f5e71ed786",
+      "example": "82f5a4075486d3ec2a15df5e08e165ab79a2584a9b6ac309951ed0f5e71ed786",
+      "match": true
+    },
+    {
+      "file": "src/infrastructure/inMemoryInspectionStore.js",
+      "workspace": "b4c7b7d2bf24baa9886e00d3c56af6163f3b60cb5f28c6f79b35b9fe6619642d",
+      "example": "b4c7b7d2bf24baa9886e00d3c56af6163f3b60cb5f28c6f79b35b9fe6619642d",
+      "match": true
+    },
+    {
+      "file": "src/infrastructure/inMemoryRefundStore.js",
+      "workspace": "21295274fabca79cd4fdd7c6a320e5e09ccc1dc7a14d401329a418d778001f62",
+      "example": "21295274fabca79cd4fdd7c6a320e5e09ccc1dc7a14d401329a418d778001f62",
+      "match": true
+    },
+    {
+      "file": "src/infrastructure/inMemoryReturnStore.js",
+      "workspace": "bb8a6c26626eebea91792d9cbbc9b0da9babd3303f0934ec60e43ec962e5feae",
+      "example": "bb8a6c26626eebea91792d9cbbc9b0da9babd3303f0934ec60e43ec962e5feae",
+      "match": true
+    },
+    {
+      "file": "src/infrastructure/simulatedPaymentProvider.js",
+      "workspace": "932c7ce63a1d4b1f97dcbd84182a827ecc1c98a166ba4943dfba05ee27b9baa0",
+      "example": "932c7ce63a1d4b1f97dcbd84182a827ecc1c98a166ba4943dfba05ee27b9baa0",
+      "match": true
+    },
+    {
+      "file": "src/return_eligibility_evaluator.js",
+      "workspace": "60f05302b8dd2cd9f4d83d80510f5e6bf3b1ba930c8c20d90b9db4fafb1d512f",
+      "example": "60f05302b8dd2cd9f4d83d80510f5e6bf3b1ba930c8c20d90b9db4fafb1d512f",
+      "match": true
+    },
+    {
+      "file": "src/ui/AgentWorkbench.jsx",
+      "workspace": "bf28861345373cb27145393c4b4b6c06f07b7633065a8f9e135a4b0cea37ed10",
+      "example": "bf28861345373cb27145393c4b4b6c06f07b7633065a8f9e135a4b0cea37ed10",
+      "match": true
+    },
+    {
+      "file": "src/ui/BuyerProgressPage.jsx",
+      "workspace": "bbf099a9349ffa25ea6d55ac506e8694731956166eb3898beeee0b6766453104",
+      "example": "bbf099a9349ffa25ea6d55ac506e8694731956166eb3898beeee0b6766453104",
+      "match": true
+    },
+    {
+      "file": "src/ui/format.js",
+      "workspace": "b0c89f4291171533ebad1ae56f82c8abdff314456ad0819de16218a1bdbcfcae",
+      "example": "b0c89f4291171533ebad1ae56f82c8abdff314456ad0819de16218a1bdbcfcae",
+      "match": true
+    },
+    {
+      "file": "src/ui/mockApi.js",
+      "workspace": "a3f9c4a246c131cde1c3536ed9c22b3f09cdb18a29d8403ebc3f3bf4f8bfef3a",
+      "example": "a3f9c4a246c131cde1c3536ed9c22b3f09cdb18a29d8403ebc3f3bf4f8bfef3a",
+      "match": true
+    },
+    {
+      "file": "verify/TC5.md",
+      "workspace": "f9c9d163f803adf210dda4fc1cc6075757d2482701d2bae1bc4825a99b47ed90",
+      "example": "f9c9d163f803adf210dda4fc1cc6075757d2482701d2bae1bc4825a99b47ed90",
+      "match": true
+    },
+    {
+      "file": "verify/load.cjs",
+      "workspace": "056da49c8bfcbcbe2a5add2a4dbe36106ff10b7c4fcc4394d7f29bd0359983b4",
+      "example": "056da49c8bfcbcbe2a5add2a4dbe36106ff10b7c4fcc4394d7f29bd0359983b4",
+      "match": true
+    },
+    {
+      "file": "verify/page.jsx",
+      "workspace": "839ad92ea69e0d38f0dd6e9b8d36649316de78c8dfe25668546d9dfee411edac",
+      "example": "839ad92ea69e0d38f0dd6e9b8d36649316de78c8dfe25668546d9dfee411edac",
+      "match": true
+    },
+    {
+      "file": "verify/rollback.cjs",
+      "workspace": "4d000dd76addc8cb002953e567fdc095876c7c28413bffd20e941a9f6488bde0",
+      "example": "4d000dd76addc8cb002953e567fdc095876c7c28413bffd20e941a9f6488bde0",
+      "match": true
+    },
+    {
+      "file": "verify/run.cjs",
+      "workspace": "858c77da0be1714b4f76779c4a1d161265c2356c68470ea1b75283dc0055883a",
+      "example": "858c77da0be1714b4f76779c4a1d161265c2356c68470ea1b75283dc0055883a",
+      "match": true
+    },
+    {
+      "file": "verify/session.cjs",
+      "workspace": "34317776a6dec0e940c3f7c91ab969455d15a8bebf25ba21bc56496601ea78ce",
+      "example": "34317776a6dec0e940c3f7c91ab969455d15a8bebf25ba21bc56496601ea78ce",
+      "match": true
+    },
+    {
+      "file": "verify/start.cjs",
+      "workspace": "40db05f8fa5e3c951839c50c23e91bd04bac97a92ac142eac16fcbc1ada86009",
+      "example": "40db05f8fa5e3c951839c50c23e91bd04bac97a92ac142eac16fcbc1ada86009",
+      "match": true
+    },
+    {
+      "file": "verify/tasks.json",
+      "workspace": "46e4b71f9823d234bb2ba57dac3b50bf964efadf6da31edc19dbb737e441aad7",
+      "example": "46e4b71f9823d234bb2ba57dac3b50bf964efadf6da31edc19dbb737e441aad7",
+      "match": true
+    },
+    {
+      "file": "verify/verify.cjs",
+      "workspace": "13a15092c7314e80a0890b311afbaab00a2e6a8a542b765fce13187809c4c2f7",
+      "example": "13a15092c7314e80a0890b311afbaab00a2e6a8a542b765fce13187809c4c2f7",
+      "match": true
+    },
+    {
+      "file": "verify/views.mjs",
+      "workspace": "bcfd0ffb3b091479c7d2e3c4f88523ae5f6c19a11844452805929036039e1dda",
+      "example": "bcfd0ffb3b091479c7d2e3c4f88523ae5f6c19a11844452805929036039e1dda",
+      "match": true
+    }
+  ]
+}
