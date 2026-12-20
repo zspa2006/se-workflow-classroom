@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-20T04:40:55.092Z",
+  "nodeVersion": "v24.19.0",
+  "sourceDir": "F:\\work\\Software Engineering\\se-workflow-classroom-main\\se-workflow-classroom-main\\deploy\\ret-001-v1.0",
+  "cleanDir": "C:\\Users\\jie\\AppData\\Local\\Temp\\ret001-role6-clean-2026-12-20T04-40-54-750Z\\ret-001",
+  "command": "node start.mjs（环境变量 RET_PORT=0、DEMO_CONTROLS=1）",
+  "checks": {
+    "health": {
+      "ok": true,
+      "demoControlsEnabled": true,
+      "nowIso": "2026-12-20T04:40:55.233Z"
+    },
+    "rootPage": {
+      "status": 200,
+      "title": "RET-001 退货与退款工作流",
+      "bytes": 265
+    },
+    "accounts": [
+      "BUYER-1",
+      "BUYER-2",
+      "WH-1",
+      "CS-1",
+      "RECON-1",
+      "DEMO-ADMIN"
+    ],
+    "policy": {
+      "activeVersion": "1.0.0",
+      "active": {
+        "policyVersion": "1.0.0",
+        "specVersion": "v1.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "returnWindowHours": 168,
+        "returnWindowMs": 604800000,
+        "label": "v1.0 基线（新申请退货期限 168 小时）"
+      }
+    },
+    "seedAliases": {
+      "SEED-WAIT": "RET-000001",
+      "SEED-PAID": "RET-000002"
+    },
+    "returnCount": 4,
+    "baselineOrders": {
+      "wait": {
+        "returnId": "RET-000001",
+        "status": "WAIT_INSPECTION",
+        "version": 2,
+        "policyVersion": "1.0.0"
+      },
+      "paid": {
+        "returnId": "RET-000002",
+        "status": "REFUNDED",
+        "version": 5,
+        "policyVersion": "1.0.0",
+        "providerRef": "PR-000001-RET-000002"
+      }
+    }
+  },
+  "verdict": "PASS",
+  "startedBaseUrl": "http://127.0.0.1:65508",
+  "stdout": "RET-001 联调服务: http://127.0.0.1:65508/\n  演示控制台: 已开启（仅 DEMO_ADMIN 可调）\n  预置单号映射: {\"SEED-WAIT\":\"RET-000001\",\"SEED-PAID\":\"RET-000002\",\"SEED-REVIEW\":\"RET-000003\",\"SEED-RECON\":\"RET-000004\"}",
+  "stderr": "",
+  "finishedAt": "2026-12-20T04:40:55.419Z"
+}
