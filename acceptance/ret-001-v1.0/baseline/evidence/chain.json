@@ -1,0 +1,121 @@
+{
+  "id": "RET-000001",
+  "access": {
+    "otherBuyer": 404,
+    "hidden": true,
+    "missing": 401,
+    "wrongRole": 403
+  },
+  "applications": 20,
+  "initial": 1,
+  "before": {
+    "status": "APPROVED",
+    "version": 3,
+    "amountFen": 12900,
+    "updatedAt": "2026-01-02T00:00:00.000Z",
+    "nextAction": "WAIT_REFUND",
+    "refundConfirmed": false
+  },
+  "after": {
+    "status": "REFUNDED",
+    "version": 5,
+    "amountFen": 12900,
+    "updatedAt": "2026-01-02T00:00:00.000Z",
+    "nextAction": "DONE",
+    "refundConfirmed": true
+  },
+  "ledger": [
+    {
+      "seq": 1,
+      "state": "SUCCESS",
+      "providerRef": "PR-000001-RET-000001",
+      "amountFen": 12900,
+      "at": "2026-12-19T09:29:08.883Z"
+    }
+  ],
+  "calls": {
+    "refund": 1,
+    "lookup": 1
+  },
+  "audits": [
+    {
+      "eventId": "ELIG-RET-000001",
+      "operatorId": "SYSTEM_ELIGIBILITY",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "CHECKING",
+      "toStatus": "WAIT_INSPECTION",
+      "reason": "ELIGIBLE",
+      "requestId": "ELIG-RET-000001",
+      "evidenceRef": "eligibility:RET-000001",
+      "returnId": "RET-000001"
+    },
+    {
+      "eventId": "E",
+      "operatorId": "W",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "WAIT_INSPECTION",
+      "toStatus": "APPROVED",
+      "reason": "INSPECTION_PASS",
+      "requestId": "E",
+      "evidenceRef": "inspection:E",
+      "returnId": "RET-000001"
+    },
+    {
+      "eventId": "REFUND-START-RET-000001-3",
+      "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "APPROVED",
+      "toStatus": "REFUNDING",
+      "reason": "REFUND_INSTRUCTION_STARTED",
+      "requestId": "REFUND-RET-000001",
+      "evidenceRef": null,
+      "returnId": "RET-000001"
+    },
+    {
+      "eventId": "REFUND-SUCCESS-RET-000001-PR-000001-RET-000001",
+      "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "REFUNDING",
+      "toStatus": "REFUNDED",
+      "reason": "REFUND_CONFIRMED",
+      "requestId": "REFUND-RET-000001",
+      "evidenceRef": "provider:PR-000001-RET-000001",
+      "returnId": "RET-000001"
+    }
+  ],
+  "disputeAudits": [
+    {
+      "eventId": "ELIG-RET-000002",
+      "operatorId": "SYSTEM_ELIGIBILITY",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "CHECKING",
+      "toStatus": "WAIT_INSPECTION",
+      "reason": "ELIGIBLE",
+      "requestId": "ELIG-RET-000002",
+      "evidenceRef": "eligibility:RET-000002",
+      "returnId": "RET-000002"
+    },
+    {
+      "eventId": "F",
+      "operatorId": "W",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "WAIT_INSPECTION",
+      "toStatus": "REVIEW",
+      "reason": "INSPECTION_FAIL",
+      "requestId": "F",
+      "evidenceRef": "inspection:F",
+      "returnId": "RET-000002"
+    },
+    {
+      "eventId": "DECISION-0c137f61b8febf5995093f1b643db9675ee5c83f7fb86ffada6f03603d652c3d",
+      "operatorId": "C",
+      "businessAt": "2026-01-02T00:00:00.000Z",
+      "fromStatus": "REVIEW",
+      "toStatus": "APPROVED",
+      "reason": "复核验货照片",
+      "requestId": "DECISION-0c137f61b8febf5995093f1b643db9675ee5c83f7fb86ffada6f03603d652c3d",
+      "evidenceRef": "decision:DECISION-0c137f61b8febf5995093f1b643db9675ee5c83f7fb86ffada6f03603d652c3d",
+      "returnId": "RET-000002"
+    }
+  ]
+}

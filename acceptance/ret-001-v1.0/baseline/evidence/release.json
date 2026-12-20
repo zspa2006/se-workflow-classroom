@@ -1,0 +1,211 @@
+{
+  "runId": "RET-001",
+  "verdict": "可发布",
+  "issues": [],
+  "tickets": [],
+  "cases": [
+    {
+      "id": "AC-01",
+      "module": "M1",
+      "pass": true,
+      "actual": [
+        "ok 131 - TC1-A AC-01: 同一买家并发 20 次相同请求只落 1 单 1 事件"
+      ],
+      "evidenceRefs": [
+        "results.tap",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-02",
+      "module": "M1",
+      "pass": true,
+      "actual": [
+        "ok 132 - TC1-B AC-02: 同键改参数返回 409，且不新增记录",
+        "ok 133 - TC1-C 越权与权限: 跨买家 404 且不泄露订单详情；缺身份 401；角色不符 403",
+        {
+          "otherBuyer": 404,
+          "hidden": true,
+          "missing": 401,
+          "wrongRole": 403
+        }
+      ],
+      "evidenceRefs": [
+        "results.tap",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-03",
+      "module": "M2",
+      "pass": true,
+      "actual": [
+        "ok 108 - AC-03 签收后第 168 小时整允许申请",
+        "ok 109 - AC-03 签收后多 1 毫秒拒绝，原因明确为超期"
+      ],
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-04",
+      "module": "M2",
+      "pass": true,
+      "actual": [
+        "ok 110 - AC-04 未签收订单返回 NOT_SIGNED 且不可进入流程",
+        "ok 111 - AC-04 不可退商品返回 PRODUCT_NOT_RETURNABLE 且不可进入流程"
+      ],
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-05",
+      "module": "M3",
+      "pass": true,
+      "actual": [
+        "ok 13 - AC-05 同一 eventId 并发提交只推进一次，另一方返回当前视图而非 409",
+        "ok 14 - AC-05 过期版本返回 409 且不覆盖新的客服决策"
+      ],
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-06",
+      "module": "M3",
+      "pass": true,
+      "actual": [
+        "ok 4 - AC-06 等待验货满 14 天无结果转 REVIEW；差 1ms 保持 WAIT_INSPECTION",
+        "ok 16 - AC-06 等待验货满 14 天无结果转 REVIEW；未满不变；恰好 14 天整即转人工",
+        "ok 18 - AC-06 客服未填/空白理由无法批准：422 MISSING_REASON 且状态不变"
+      ],
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-07",
+      "module": "M4",
+      "pass": true,
+      "actual": [
+        "ok 62 - TC4-AC07-01 首次成功但响应丢失：lookup 恢复成功，渠道仅一笔退款",
+        "ok 66 - TC4-AC07-05 并发驱动同一 returnId 只提交一次并锁定唯一流水号"
+      ],
+      "evidenceRefs": [
+        "results.tap",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-08",
+      "module": "M4",
+      "pass": true,
+      "actual": [
+        "ok 76 - TC4-AC08-01 连续三次明确临时未受理后转人工，无第四次自动提交",
+        "ok 79 - TC4-AC08-04 两次临时未受理后成功：按 2s/4s 等待并保存唯一流水号",
+        "ok 80 - TC4-AC08-05 渠道未记账超时：查询得 UNKNOWN，进入 RECONCILE 且不自动发新指令"
+      ],
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-09",
+      "module": "M5",
+      "pass": true,
+      "actual": [
+        {
+          "width": 390,
+          "scroll": 390,
+          "allHit": true
+        },
+        {
+          "width": 1440,
+          "scroll": 1440,
+          "allHit": true
+        }
+      ],
+      "evidenceRefs": [
+        "views.json",
+        "buyer390.png",
+        "buyer1440.png",
+        "service390.png",
+        "service1440.png"
+      ]
+    },
+    {
+      "id": "AC-10",
+      "module": "M5",
+      "pass": true,
+      "actual": [
+        [
+          390,
+          1,
+          true
+        ],
+        [
+          1440,
+          1,
+          true
+        ]
+      ],
+      "evidenceRefs": [
+        "views.json",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-11",
+      "module": "M5",
+      "pass": true,
+      "actual": {
+        "count": 1,
+        "amounts": [
+          12900
+        ],
+        "display": true
+      },
+      "evidenceRefs": [
+        "chain.json",
+        "views.json"
+      ]
+    },
+    {
+      "id": "AC-12",
+      "module": "M6",
+      "pass": true,
+      "actual": [
+        [
+          "M4",
+          "M5"
+        ],
+        [
+          "M5"
+        ],
+        [
+          "M4"
+        ],
+        []
+      ],
+      "evidenceRefs": [
+        "chain.json",
+        "views.json"
+      ]
+    }
+  ],
+  "performance": true,
+  "p95Ms": 8.56,
+  "evidenceRefs": [
+    "results.tap",
+    "chain.json",
+    "views.json",
+    "buyer390.png",
+    "buyer1440.png",
+    "service390.png",
+    "service1440.png",
+    "load.json",
+    "load-samples.json",
+    "rollback.json"
+  ]
+}

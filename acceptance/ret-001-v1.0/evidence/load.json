@@ -1,0 +1,15 @@
+{
+  "started": "2026-12-19T09:29:37.538Z",
+  "ended": "2026-12-19T09:39:37.556Z",
+  "elapsedMs": 600010.2389,
+  "users": 20,
+  "seconds": 600,
+  "method": "POST /v1/returns",
+  "intervalMs": 1000,
+  "count": 12000,
+  "unique": 12000,
+  "events": 12000,
+  "p95Ms": 9.26,
+  "maxMs": 63.382,
+  "pass": true
+}

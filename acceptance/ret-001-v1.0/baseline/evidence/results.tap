@@ -1,0 +1,902 @@
+TAP version 13
+# Subtest: AC-05 首次 PASS 推进到 APPROVED；相同 eventId=E-1 重放不再推进、不重复写事件
+ok 1 - AC-05 首次 PASS 推进到 APPROVED；相同 eventId=E-1 重放不再推进、不重复写事件
+  ---
+  duration_ms: 3.5942
+  type: 'test'
+  ...
+# AC-05 duplicate-inspection {"status":"APPROVED","version":4,"duplicate":true}
+# Subtest: AC-05 同一 eventId=E-1 并发提交只推进一次，另一方返回当前视图
+ok 2 - AC-05 同一 eventId=E-1 并发提交只推进一次，另一方返回当前视图
+  ---
+  duration_ms: 0.3061
+  type: 'test'
+  ...
+# Subtest: AC-05 过期 version=2 提交客服决策/验货返回 409，不覆盖版本 3 的新决策
+ok 3 - AC-05 过期 version=2 提交客服决策/验货返回 409，不覆盖版本 3 的新决策
+  ---
+  duration_ms: 0.9528
+  type: 'test'
+  ...
+# Subtest: AC-06 等待验货满 14 天无结果转 REVIEW；差 1ms 保持 WAIT_INSPECTION
+ok 4 - AC-06 等待验货满 14 天无结果转 REVIEW；差 1ms 保持 WAIT_INSPECTION
+  ---
+  duration_ms: 0.9437
+  type: 'test'
+  ...
+# Subtest: AC-06 超时处理与验货先成功写入者生效，后到验货返回 409
+ok 5 - AC-06 超时处理与验货先成功写入者生效，后到验货返回 409
+  ---
+  duration_ms: 0.4328
+  type: 'test'
+  ...
+# Subtest: AC-06 REVIEW 下缺/空白理由的批准被拒绝（422 MISSING_REASON），状态不变
+ok 6 - AC-06 REVIEW 下缺/空白理由的批准被拒绝（422 MISSING_REASON），状态不变
+  ---
+  duration_ms: 0.3826
+  type: 'test'
+  ...
+# Subtest: AC-06 带依据的批准成功，依据去首尾空白入库且审计可追溯
+ok 7 - AC-06 带依据的批准成功，依据去首尾空白入库且审计可追溯
+  ---
+  duration_ms: 0.178
+  type: 'test'
+  ...
+# Subtest: R7 买家角色调用决策接口返回 403，且不改变状态、不写审计
+ok 8 - R7 买家角色调用决策接口返回 403，且不改变状态、不写审计
+  ---
+  duration_ms: 0.1591
+  type: 'test'
+  ...
+# Subtest: R7 能力边界：客服不可写验货、仓库不可写决策、缺身份 401
+ok 9 - R7 能力边界：客服不可写验货、仓库不可写决策、缺身份 401
+  ---
+  duration_ms: 0.2749
+  type: 'test'
+  ...
+# Subtest: R7 HTTP 层：缺身份 401 优先；角色不符 403 优先；有权限缺 {id} 才 404
+ok 10 - R7 HTTP 层：缺身份 401 优先；角色不符 403 优先；有权限缺 {id} 才 404
+  ---
+  duration_ms: 0.5539
+  type: 'test'
+  ...
+# Subtest: 非 WAIT_INSPECTION 状态接收验货返回 409 INVALID_TRANSITION，状态不变
+ok 11 - 非 WAIT_INSPECTION 状态接收验货返回 409 INVALID_TRANSITION，状态不变
+  ---
+  duration_ms: 0.2145
+  type: 'test'
+  ...
+# Subtest: AC-05 重复验货事件仅首次推进，重复返回当前视图且 version 不再 +1
+ok 12 - AC-05 重复验货事件仅首次推进，重复返回当前视图且 version 不再 +1
+  ---
+  duration_ms: 0.2559
+  type: 'test'
+  ...
+# AC-05 duplicate-inspection {"version":3,"duplicate":true}
+# Subtest: AC-05 同一 eventId 并发提交只推进一次，另一方返回当前视图而非 409
+ok 13 - AC-05 同一 eventId 并发提交只推进一次，另一方返回当前视图而非 409
+  ---
+  duration_ms: 0.1918
+  type: 'test'
+  ...
+# Subtest: AC-05 过期版本返回 409 且不覆盖新的客服决策
+ok 14 - AC-05 过期版本返回 409 且不覆盖新的客服决策
+  ---
+  duration_ms: 0.4529
+  type: 'test'
+  ...
+# Subtest: 终态迟到事件重复提交只写一次审计，重复返回 lateEvent 且不再新增审计
+ok 15 - 终态迟到事件重复提交只写一次审计，重复返回 lateEvent 且不再新增审计
+  ---
+  duration_ms: 0.2734
+  type: 'test'
+  ...
+# Subtest: AC-06 等待验货满 14 天无结果转 REVIEW；未满不变；恰好 14 天整即转人工
+ok 16 - AC-06 等待验货满 14 天无结果转 REVIEW；未满不变；恰好 14 天整即转人工
+  ---
+  duration_ms: 0.2172
+  type: 'test'
+  ...
+# Subtest: AC-06 超时与验货并发：先成功写入者生效，后到验货 409，不重复推进
+ok 17 - AC-06 超时与验货并发：先成功写入者生效，后到验货 409，不重复推进
+  ---
+  duration_ms: 0.5748
+  type: 'test'
+  ...
+# Subtest: AC-06 客服未填/空白理由无法批准：422 MISSING_REASON 且状态不变
+ok 18 - AC-06 客服未填/空白理由无法批准：422 MISSING_REASON 且状态不变
+  ---
+  duration_ms: 0.5791
+  type: 'test'
+  ...
+# Subtest: 拒绝需填写依据；批准带理由成功并去首尾空白入库
+ok 19 - 拒绝需填写依据；批准带理由成功并去首尾空白入库
+  ---
+  duration_ms: 0.2999
+  type: 'test'
+  ...
+# Subtest: R7 缺身份 401；买家/仓库越权写 403
+ok 20 - R7 缺身份 401；买家/仓库越权写 403
+  ---
+  duration_ms: 0.2333
+  type: 'test'
+  ...
+# Subtest: R7 HTTP 层判定顺序：缺身份且缺路径参数返回 401；无权限返回 403；有权限缺参数 404
+ok 21 - R7 HTTP 层判定顺序：缺身份且缺路径参数返回 401；无权限返回 403；有权限缺参数 404
+  ---
+  duration_ms: 0.1529
+  type: 'test'
+  ...
+# Subtest: 非 WAIT_INSPECTION 状态接受验货返回 409 INVALID_TRANSITION
+ok 22 - 非 WAIT_INSPECTION 状态接受验货返回 409 INVALID_TRANSITION
+  ---
+  duration_ms: 0.1368
+  type: 'test'
+  ...
+# Subtest: M3 HTTP 拒绝缺依据时返回 422 且无副作用
+ok 23 - M3 HTTP 拒绝缺依据时返回 422 且无副作用
+  ---
+  duration_ms: 0.3331
+  type: 'test'
+  ...
+# Subtest: 客服并发决定只接受首个写入，重试校验身份、决定和依据 无事件号
+ok 24 - 客服并发决定只接受首个写入，重试校验身份、决定和依据 无事件号
+  ---
+  duration_ms: 0.3825
+  type: 'test'
+  ...
+# Subtest: 客服并发决定只接受首个写入，重试校验身份、决定和依据 shared-decision
+ok 25 - 客服并发决定只接受首个写入，重试校验身份、决定和依据 shared-decision
+  ---
+  duration_ms: 0.2263
+  type: 'test'
+  ...
+# Subtest: AC-06 历史单缺计时依据时不按申请时间或更新时间提前转人工，资格审计可恢复起点
+ok 26 - AC-06 历史单缺计时依据时不按申请时间或更新时间提前转人工，资格审计可恢复起点
+  ---
+  duration_ms: 0.3842
+  type: 'test'
+  ...
+# Subtest: AC-05 首次 PASS 推进至 APPROVED 且 version+1；重复 eventId 含终态重放返回当前视图、审计不新增
+ok 27 - AC-05 首次 PASS 推进至 APPROVED 且 version+1；重复 eventId 含终态重放返回当前视图、审计不新增
+  ---
+  duration_ms: 0.2548
+  type: 'test'
+  ...
+# AC-05 replay {"version":4,"duplicate":true}
+# Subtest: AC-05 同 eventId 参数不同（result 改为 FAIL）不再推进且不被当作新事件
+ok 28 - AC-05 同 eventId 参数不同（result 改为 FAIL）不再推进且不被当作新事件
+  ---
+  duration_ms: 0.1614
+  type: 'test'
+  ...
+# Subtest: AC-05 缺失/空白 eventId 不推进状态、不写审计
+ok 29 - AC-05 缺失/空白 eventId 不推进状态、不写审计
+  ---
+  duration_ms: 0.2386
+  type: 'test'
+  ...
+# Subtest: AC-05 客服已拒绝后过期验货返回 409 且不覆盖新决策；附内存适配器消费索引回归
+ok 30 - AC-05 客服已拒绝后过期验货返回 409 且不覆盖新决策；附内存适配器消费索引回归
+  ---
+  duration_ms: 0.2404
+  type: 'test'
+  ...
+# Subtest: AC-05 过期版本不覆盖客服 APPROVED；补正版本后仍拒绝非法迁移，附内存适配器回归
+ok 31 - AC-05 过期版本不覆盖客服 APPROVED；补正版本后仍拒绝非法迁移，附内存适配器回归
+  ---
+  duration_ms: 0.3884
+  type: 'test'
+  ...
+# Subtest: T4 内存适配器回归：退款中和对账中拒绝迟到验货，不推进、不追加业务审计
+ok 32 - T4 内存适配器回归：退款中和对账中拒绝迟到验货，不推进、不追加业务审计
+  ---
+  duration_ms: 0.2841
+  type: 'test'
+  ...
+# Subtest: AC-05 终态（REFUNDED/REJECTED）迟到验货仅留一条审计，状态与版本不变
+ok 33 - AC-05 终态（REFUNDED/REJECTED）迟到验货仅留一条审计，状态与版本不变
+  ---
+  duration_ms: 0.2425
+  type: 'test'
+  ...
+# Subtest: AC-06 恰好满 14 天整转 REVIEW；差 1ms 不转；超时后重复扫描不重复推进
+ok 34 - AC-06 恰好满 14 天整转 REVIEW；差 1ms 不转；超时后重复扫描不重复推进
+  ---
+  duration_ms: 0.2279
+  type: 'test'
+  ...
+# Subtest: AC-06 超时后验货事件过期版本 409，REVIEW 结论不被覆盖
+ok 35 - AC-06 超时后验货事件过期版本 409，REVIEW 结论不被覆盖
+  ---
+  duration_ms: 0.1897
+  type: 'test'
+  ...
+# Subtest: AC-06 非 WAIT_INSPECTION 状态触发超时处理不产生副作用
+ok 36 - AC-06 非 WAIT_INSPECTION 状态触发超时处理不产生副作用
+  ---
+  duration_ms: 0.1458
+  type: 'test'
+  ...
+# Subtest: AC-06 REVIEW 状态缺理由批准/拒绝均被拒（422 MISSING_REASON），状态/版本/审计/eventId 均不变
+ok 37 - AC-06 REVIEW 状态缺理由批准/拒绝均被拒（422 MISSING_REASON），状态/版本/审计/eventId 均不变
+  ---
+  duration_ms: 0.3634
+  type: 'test'
+  ...
+# Subtest: AC-06 缺理由时先校验身份：无身份 401 优先于 422
+ok 38 - AC-06 缺理由时先校验身份：无身份 401 优先于 422
+  ---
+  duration_ms: 0.1102
+  type: 'test'
+  ...
+# Subtest: R7 角色不符返回 403：买家/仓库/对账员调用决策接口；客服/买家/对账员调用验货接口
+ok 39 - R7 角色不符返回 403：买家/仓库/对账员调用决策接口；客服/买家/对账员调用验货接口
+  ---
+  duration_ms: 0.2358
+  type: 'test'
+  ...
+# Subtest: R7 客服决定后不得再次批准/拒绝（终态重放保护），且不为客服开放标记支付成功能力
+ok 40 - R7 客服决定后不得再次批准/拒绝（终态重放保护），且不为客服开放标记支付成功能力
+  ---
+  duration_ms: 0.2331
+  type: 'test'
+  ...
+# Subtest: 不存在的 returnId 返回 404，不写入任何审计与冲突
+ok 41 - 不存在的 returnId 返回 404，不写入任何审计与冲突
+  ---
+  duration_ms: 0.2059
+  type: 'test'
+  ...
+# Subtest: TC7-A AC-03: 签收后第 168 小时整允许，多 1 毫秒拒绝
+ok 42 - TC7-A AC-03: 签收后第 168 小时整允许，多 1 毫秒拒绝
+  ---
+  duration_ms: 0.3097
+  type: 'test'
+  ...
+# TC7-A {"ok":{"eligible":true,"reasonCode":"ELIGIBLE","policyVersion":"RET-ELIG-1.0.0"},"over":{"eligible":false,"reasonCode":"OUT_OF_WINDOW","policyVersion":"RET-ELIG-1.0.0"}}
+# Subtest: TC7-B AC-04/AC-02 未签收、不可退拒绝且不进入仓库流程；跨买家 404
+ok 43 - TC7-B AC-04/AC-02 未签收、不可退拒绝且不进入仓库流程；跨买家 404
+  ---
+  duration_ms: 1.8577
+  type: 'test'
+  ...
+# TC7-B {"notSigned":"REJECTED","notReturnable":"REJECTED","cross":404}
+# Subtest: TC7 主链路：申请→资格固化→验货(含重放)→过期/正确版本决策→金额与版本一致
+ok 44 - TC7 主链路：申请→资格固化→验货(含重放)→过期/正确版本决策→金额与版本一致
+  ---
+  duration_ms: 1.6922
+  type: 'test'
+  ...
+# TC7 evidence {"returnId":"RET-000001","amountFen":12900,"status":"APPROVED","version":3,"returnId2":"RET-000001","status2":"APPROVED","version2":4,"log":[{"step":"create","status":201,"body":{"returnId":"RET-000001","status":"CHECKING","version":1}},{"step":"eligibility","result":{"eligible":true,"reasonCode":"ELIGIBLE","policyVersion":"RET-ELIG-1.0.0"},"status":"WAIT_INSPECTION","version":2},{"step":"inspection","status":200,"body":{"returnId":"RET-000001","status":"APPROVED","version":3,"inspectionResult":"PASS"}},{"step":"inspection-replay","status":200,"body":{"returnId":"RET-000001","status":"APPROVED","version":3,"duplicate":true}},{"step":"decision-stale","status":409,"body":{"error":{"code":"VERSION_CONFLICT","message":"VERSION_CONFLICT"}}},{"step":"decision","status":200,"body":{"returnId":"RET-000001","status":"APPROVED","version":4,"decision":"APPROVE"}}]}
+# Subtest: TC7-C R7/R1 异常处理：401/403/404、同键同参重放、异参 409、客服越权无支付成功能力
+ok 45 - TC7-C R7/R1 异常处理：401/403/404、同键同参重放、异参 409、客服越权无支付成功能力
+  ---
+  duration_ms: 0.6209
+  type: 'test'
+  ...
+# TC7-C {"noIdentity":401,"wrongRole":403,"replaySameId":true,"conflict":409,"csDecision":409}
+# Subtest: TC7-A AC-03: 签收后第 168 小时整允许，多 1 毫秒拒绝
+ok 46 - TC7-A AC-03: 签收后第 168 小时整允许，多 1 毫秒拒绝
+  ---
+  duration_ms: 0.1347
+  type: 'test'
+  ...
+# TC7-A boundary168h {"atBoundary":{"eligible":true,"reasonCode":"ELIGIBLE","policyVersion":"RET-ELIG-1.0.0"},"overBy1Ms":{"eligible":false,"reasonCode":"OUT_OF_WINDOW","policyVersion":"RET-ELIG-1.0.0"}}
+# Subtest: TC7-B AC-04/AC-02 未签收、不可退订单行资格拒绝且不得进入仓库流程；跨买家 404
+ok 47 - TC7-B AC-04/AC-02 未签收、不可退订单行资格拒绝且不得进入仓库流程；跨买家 404
+  ---
+  duration_ms: 1.1613
+  type: 'test'
+  ...
+# TC7-B rejected {"notSigned":{"status":"REJECTED","reason":"NOT_SIGNED"},"notReturnable":{"status":"REJECTED","reason":"PRODUCT_NOT_RETURNABLE"},"lateInspection":200,"crossBuyer":404}
+# Subtest: TC7 主链路：申请→outbox资格事件→T3消费进 WAIT_INSPECTION→验货(含重放)→过期/正确版本决策→金额与版本一致
+ok 48 - TC7 主链路：申请→outbox资格事件→T3消费进 WAIT_INSPECTION→验货(含重放)→过期/正确版本决策→金额与版本一致
+  ---
+  duration_ms: 2.7809
+  type: 'test'
+  ...
+# TC7 evidence {"returnId":"RET-000001","amountFen":12900,"finalStatus":"APPROVED","finalVersion":3,"returnId2":"RET-000001","finalStatus2":"APPROVED","finalVersion2":4,"log":[{"step":"create","status":201,"body":{"returnId":"RET-000001","status":"CHECKING","version":1}},{"step":"eligibility@submittedAt","result":{"eligible":true,"reasonCode":"ELIGIBLE","policyVersion":"RET-ELIG-1.0.0"},"solidified":{"returnId":"RET-000001","eligible":true,"reasonCode":"ELIGIBLE","policyVersion":"RET-ELIG-1.0.0","evaluatedAt":"2025-01-07T23:00:00.000Z"},"status":"WAIT_INSPECTION","version":2},{"step":"inspection","status":200,"body":{"returnId":"RET-000001","status":"APPROVED","version":3,"inspectionResult":"PASS"}},{"step":"inspection-replay","status":200,"body":{"returnId":"RET-000001","status":"APPROVED","version":3,"duplicate":true}},{"step":"decision-stale","status":409,"body":{"error":{"code":"VERSION_CONFLICT","message":"VERSION_CONFLICT"}}},{"step":"decision","status":200,"body":{"returnId":"RET-000001","status":"APPROVED","version":4,"decision":"APPROVE"}}]}
+# Subtest: TC7-C R7/R1 异常处理：缺身份 401、角色不符 403、同键同参重放不重复建单
+ok 49 - TC7-C R7/R1 异常处理：缺身份 401、角色不符 403、同键同参重放不重复建单
+  ---
+  duration_ms: 0.5389
+  type: 'test'
+  ...
+# TC7-C errors {"noIdentity":401,"wrongRole":403,"replaySameId":true,"conflict":409,"csDecisionOnChecking":409}
+# Subtest: T23 契约交接，校验金额、顺序、视图、角色、异常入参和未声明字段
+ok 50 - T23 契约交接，校验金额、顺序、视图、角色、异常入参和未声明字段
+  ---
+  duration_ms: 503.7705
+  type: 'test'
+  ...
+# {"count":7,"errors":[{"location":"M1/missing","status":400,"code":"INVALID_INPUT"},{"location":"M1/type","status":400,"code":"INVALID_INPUT"},{"location":"M1/undeclared","status":400,"code":"AMOUNT_NOT_ALLOWED"},{"location":"M3/missing","status":400,"code":"INVALID_INPUT"},{"location":"M3/type","status":400,"code":"INVALID_INPUT"},{"location":"M3/version","status":409,"code":"VERSION_CONFLICT"},{"location":"M3/state","status":409,"code":"INVALID_TRANSITION"}]}
+# Subtest: T23 资格快照与退款请求、回执和读取视图的异常边界
+ok 51 - T23 资格快照与退款请求、回执和读取视图的异常边界
+  ---
+  duration_ms: 1.752
+  type: 'test'
+  ...
+# ["M2/missing","M2/type","M2/extra cannot override","M4/X/INVALID_AMOUNT","M4/Y/INVALID_AMOUNT","M4/Z/INVALID_TRANSITION","M4/absent/NOT_FOUND","M4/receipt/7","M4/receipt/8","M4/receipt/9"]
+# Subtest: TC8 验货与客服批准进入退款，对账挂起后不再提交
+ok 52 - TC8 验货与客服批准进入退款，对账挂起后不再提交
+  ---
+  duration_ms: 1.0563
+  type: 'test'
+  ...
+# {"waits":[2000,4000],"calls":{"refund":6,"lookup":2},"ids":[["R-400","SUCCESS",1],["R-401","SUCCESS",1],["R-402","MANUAL",3],["R-403","UNKNOWN",1]]}
+# Subtest: 离线串联 20 次同键申请、资格、验货、模拟退款响应丢失与重复驱动、展示格式
+ok 53 - 离线串联 20 次同键申请、资格、验货、模拟退款响应丢失与重复驱动、展示格式
+  ---
+  duration_ms: 1.8162
+  type: 'test'
+  ...
+# {"applications":20,"initialEvents":1,"states":["WAIT_INSPECTION","APPROVED","REFUNDING","REFUNDED"],"refundDrives":20,"channel":{"refund":1,"lookup":1},"ledger":[{"seq":1,"state":"SUCCESS","providerRef":"PR-000001-RET-000001","amountFen":12900,"at":"2026-01-02T00:00:00.000Z"}],"display":"¥129.00"}
+# Subtest: T16 退款中和对账中禁止再次验货，真实 HTTP 适配层返回 409 和错误代码
+ok 54 - T16 退款中和对账中禁止再次验货，真实 HTTP 适配层返回 409 和错误代码
+  ---
+  duration_ms: 0.3436
+  type: 'test'
+  ...
+# Subtest: T18 退款提示在渠道确认前不显示到账
+ok 55 - T18 退款提示在渠道确认前不显示到账
+  ---
+  duration_ms: 0.2017
+  type: 'test'
+  ...
+# Subtest: 重启时先查原指令，未知时不再提交
+ok 56 - 重启时先查原指令，未知时不再提交
+  ---
+  duration_ms: 0.4515
+  type: 'test'
+  ...
+# Subtest: 临时未受理后发生新超时，旧结果不能触发第三次提交
+ok 57 - 临时未受理后发生新超时，旧结果不能触发第三次提交
+  ---
+  duration_ms: 0.3344
+  type: 'test'
+  ...
+# Subtest: 成功响应缺流水或金额不符，一律挂起
+ok 58 - 成功响应缺流水或金额不符，一律挂起
+  ---
+  duration_ms: 0.387
+  type: 'test'
+  ...
+# Subtest: 同一渠道流水不允许绑定两张申请
+ok 59 - 同一渠道流水不允许绑定两张申请
+  ---
+  duration_ms: 2.2633
+  type: 'test'
+  ...
+# Subtest: 客服无对账权限，核对金额、流水与渠道回执后由对账员确认，不补发
+ok 60 - 客服无对账权限，核对金额、流水与渠道回执后由对账员确认，不补发
+  ---
+  duration_ms: 0.5245
+  type: 'test'
+  ...
+# Subtest: 客服可查看争议证据，仓库队列没有争议证据和退款金额
+ok 61 - 客服可查看争议证据，仓库队列没有争议证据和退款金额
+  ---
+  duration_ms: 254.3508
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-01 首次成功但响应丢失：lookup 恢复成功，渠道仅一笔退款
+ok 62 - TC4-AC07-01 首次成功但响应丢失：lookup 恢复成功，渠道仅一笔退款
+  ---
+  duration_ms: 0.7757
+  type: 'test'
+  ...
+# AC-07 recovered {"providerRef":"PR-000001-R-300","refundCalls":1}
+# Subtest: TC4-AC07-02 渠道已记账但超时：lookup 恢复成功且不重复提交
+ok 63 - TC4-AC07-02 渠道已记账但超时：lookup 恢复成功且不重复提交
+  ---
+  duration_ms: 0.2167
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-03 lookup 首次未命中后再次查询可恢复成功，仍不产生第二笔退款
+ok 64 - TC4-AC07-03 lookup 首次未命中后再次查询可恢复成功，仍不产生第二笔退款
+  ---
+  duration_ms: 0.2515
+  type: 'test'
+  ...
+# AC-07 partial-lookup {"state":"UNKNOWN","refundCalls":1}
+# Subtest: TC4-AC07-04 同一 returnId 重复驱动只产生一笔退款与唯一流水号
+ok 65 - TC4-AC07-04 同一 returnId 重复驱动只产生一笔退款与唯一流水号
+  ---
+  duration_ms: 0.2065
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-05 并发驱动同一 returnId 只提交一次并锁定唯一流水号
+ok 66 - TC4-AC07-05 并发驱动同一 returnId 只提交一次并锁定唯一流水号
+  ---
+  duration_ms: 0.1757
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-06 成功记录锁定：外部二次写不得覆盖既有流水号
+ok 67 - TC4-AC07-06 成功记录锁定：外部二次写不得覆盖既有流水号
+  ---
+  duration_ms: 0.1312
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-06b 并发写同一 returnId 仅保留一个成功流水号
+ok 68 - TC4-AC07-06b 并发写同一 returnId 仅保留一个成功流水号
+  ---
+  duration_ms: 0.0991
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-06c 渠道已回成功但退货写入失败时不发布确认，重放经查单恢复
+ok 69 - TC4-AC07-06c 渠道已回成功但退货写入失败时不发布确认，重放经查单恢复
+  ---
+  duration_ms: 0.4077
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-07 非 APPROVED 退货不可发起退款（409 INVALID_TRANSITION）
+ok 70 - TC4-AC07-07 非 APPROVED 退货不可发起退款（409 INVALID_TRANSITION）
+  ---
+  duration_ms: 0.2655
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-08 REFUNDING 缺少退款指令时拒绝续跑
+ok 71 - TC4-AC07-08 REFUNDING 缺少退款指令时拒绝续跑
+  ---
+  duration_ms: 0.1074
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-09 退货不存在返回 404 NOT_FOUND
+ok 72 - TC4-AC07-09 退货不存在返回 404 NOT_FOUND
+  ---
+  duration_ms: 0.1032
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-10 金额非法（0 分 / 非整数）时不发起渠道调用
+ok 73 - TC4-AC07-10 金额非法（0 分 / 非整数）时不发起渠道调用
+  ---
+  duration_ms: 0.1782
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-11 退款确认前不得显示到账成功
+ok 74 - TC4-AC07-11 退款确认前不得显示到账成功
+  ---
+  duration_ms: 0.0624
+  type: 'test'
+  ...
+# Subtest: TC4-AC07-12 人工确认遇到流水被其他退货占用时保持挂起与原指令
+ok 75 - TC4-AC07-12 人工确认遇到流水被其他退货占用时保持挂起与原指令
+  ---
+  duration_ms: 0.205
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-01 连续三次明确临时未受理后转人工，无第四次自动提交
+ok 76 - TC4-AC08-01 连续三次明确临时未受理后转人工，无第四次自动提交
+  ---
+  duration_ms: 0.3383
+  type: 'test'
+  ...
+# AC-08 manual {"refundCalls":3,"waits":[2000,4000]}
+# Subtest: TC4-AC08-02 MANUAL 后重放与推进时钟均不再自动提交
+ok 77 - TC4-AC08-02 MANUAL 后重放与推进时钟均不再自动提交
+  ---
+  duration_ms: 0.3588
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-03 UNKNOWN 后查询得 TEMP_UNACCEPTED 计入累计，累计满三次转人工
+ok 78 - TC4-AC08-03 UNKNOWN 后查询得 TEMP_UNACCEPTED 计入累计，累计满三次转人工
+  ---
+  duration_ms: 0.2303
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-04 两次临时未受理后成功：按 2s/4s 等待并保存唯一流水号
+ok 79 - TC4-AC08-04 两次临时未受理后成功：按 2s/4s 等待并保存唯一流水号
+  ---
+  duration_ms: 0.2044
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-05 渠道未记账超时：查询得 UNKNOWN，进入 RECONCILE 且不自动发新指令
+ok 80 - TC4-AC08-05 渠道未记账超时：查询得 UNKNOWN，进入 RECONCILE 且不自动发新指令
+  ---
+  duration_ms: 0.2549
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-06 lookup 自身异常按未知结果处理，进入 RECONCILE
+ok 81 - TC4-AC08-06 lookup 自身异常按未知结果处理，进入 RECONCILE
+  ---
+  duration_ms: 0.2657
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-07 永久失败进入 RECONCILE 且不自动重试，重放不再提交
+ok 82 - TC4-AC08-07 永久失败进入 RECONCILE 且不自动重试，重放不再提交
+  ---
+  duration_ms: 0.1685
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-08 重试耗尽且查询仍为 UNKNOWN 时转人工，仍无第四次提交
+ok 83 - TC4-AC08-08 重试耗尽且查询仍为 UNKNOWN 时转人工，仍无第四次提交
+  ---
+  duration_ms: 0.2274
+  type: 'test'
+  ...
+# Subtest: TC4-AC08-09 挂起后迟到成功仅对账员查原单恢复，自动重放不再发指令
+ok 84 - TC4-AC08-09 挂起后迟到成功仅对账员查原单恢复，自动重放不再发指令
+  ---
+  duration_ms: 0.4355
+  type: 'test'
+  ...
+# Subtest: AC-07 首次成功但响应丢失：lookup 恢复成功，渠道一笔退款且流水号唯一
+ok 85 - AC-07 首次成功但响应丢失：lookup 恢复成功，渠道一笔退款且流水号唯一
+  ---
+  duration_ms: 0.4835
+  type: 'test'
+  ...
+# AC-07 recovered {"providerRef":"PR-000001-RET-900","refundCalls":1}
+# Subtest: AC-07 渠道已记账但超时：lookup 恢复成功且不再提交
+ok 86 - AC-07 渠道已记账但超时：lookup 恢复成功且不再提交
+  ---
+  duration_ms: 0.1714
+  type: 'test'
+  ...
+# Subtest: AC-08 连续三次明确临时未受理后转人工，不出现第四次自动提交
+ok 87 - AC-08 连续三次明确临时未受理后转人工，不出现第四次自动提交
+  ---
+  duration_ms: 0.4429
+  type: 'test'
+  ...
+# AC-08 manual {"refundCalls":3,"waits":[2000,4000]}
+# Subtest: AC-08 UNKNOWN 后查询得 TEMP_UNACCEPTED 计入累计，不出现第四次提交
+ok 88 - AC-08 UNKNOWN 后查询得 TEMP_UNACCEPTED 计入累计，不出现第四次提交
+  ---
+  duration_ms: 0.5349
+  type: 'test'
+  ...
+# Subtest: 永久失败进入 RECONCILE 且不自动重试，重放不再提交
+ok 89 - 永久失败进入 RECONCILE 且不自动重试，重放不再提交
+  ---
+  duration_ms: 0.3274
+  type: 'test'
+  ...
+# Subtest: 渠道未记账超时：查询得 UNKNOWN，进入 RECONCILE 且不计临时未受理
+ok 90 - 渠道未记账超时：查询得 UNKNOWN，进入 RECONCILE 且不计临时未受理
+  ---
+  duration_ms: 0.4035
+  type: 'test'
+  ...
+# Subtest: 同一 returnId 重复驱动只产生一笔退款与唯一流水号
+ok 91 - 同一 returnId 重复驱动只产生一笔退款与唯一流水号
+  ---
+  duration_ms: 0.3337
+  type: 'test'
+  ...
+# Subtest: 并发驱动同一 returnId 只提交一次并产生唯一流水号
+ok 92 - 并发驱动同一 returnId 只提交一次并产生唯一流水号
+  ---
+  duration_ms: 0.2094
+  type: 'test'
+  ...
+# Subtest: 外部直接 saveRefund 并发时仍只锁定唯一流水号
+ok 93 - 外部直接 saveRefund 并发时仍只锁定唯一流水号
+  ---
+  duration_ms: 0.1112
+  type: 'test'
+  ...
+# Subtest: 非 APPROVED 退货不可发起退款，返回 409 INVALID_TRANSITION
+ok 94 - 非 APPROVED 退货不可发起退款，返回 409 INVALID_TRANSITION
+  ---
+  duration_ms: 0.1541
+  type: 'test'
+  ...
+# Subtest: REFUNDING 缺少退款指令时拒绝续跑
+ok 95 - REFUNDING 缺少退款指令时拒绝续跑
+  ---
+  duration_ms: 0.1056
+  type: 'test'
+  ...
+# Subtest: 退款确认前不得显示到账成功
+ok 96 - 退款确认前不得显示到账成功
+  ---
+  duration_ms: 0.0471
+  type: 'test'
+  ...
+# Subtest: 退款提交失败保持一致，恢复后仅查单 对账确认
+ok 97 - 退款提交失败保持一致，恢复后仅查单 对账确认
+  ---
+  duration_ms: 0.482
+  type: 'test'
+  ...
+# Subtest: 退款提交失败保持一致，恢复后仅查单 自动退款
+ok 98 - 退款提交失败保持一致，恢复后仅查单 自动退款
+  ---
+  duration_ms: 0.1937
+  type: 'test'
+  ...
+# Subtest: 旧数据单边成功且申请仍待对账时不报成功
+ok 99 - 旧数据单边成功且申请仍待对账时不报成功
+  ---
+  duration_ms: 0.1285
+  type: 'test'
+  ...
+# Subtest: 成功审计写入失败时不发布确认，重试通过查单恢复
+ok 100 - 成功审计写入失败时不发布确认，重试通过查单恢复
+  ---
+  duration_ms: 0.3865
+  type: 'test'
+  ...
+# Subtest: 缺金额且查单也无可核实金额时必须挂起，不得重复提交
+ok 101 - 缺金额且查单也无可核实金额时必须挂起，不得重复提交
+  ---
+  duration_ms: 0.1892
+  type: 'test'
+  ...
+# Subtest: 挂起后渠道迟到成功仅由对账员查原单恢复，自动重放不再发指令
+ok 102 - 挂起后渠道迟到成功仅由对账员查原单恢复，自动重放不再发指令
+  ---
+  duration_ms: 0.2542
+  type: 'test'
+  ...
+# Subtest: REFUNDING 旧成功指令仅在渠道金额流水一致时恢复，未核实则挂起
+ok 103 - REFUNDING 旧成功指令仅在渠道金额流水一致时恢复，未核实则挂起
+  ---
+  duration_ms: 0.2345
+  type: 'test'
+  ...
+# Subtest: 人工确认遇到占用流水保持原指令和挂起状态
+ok 104 - 人工确认遇到占用流水保持原指令和挂起状态
+  ---
+  duration_ms: 0.1879
+  type: 'test'
+  ...
+# Subtest: 冲突审计不占用合法验货事件号
+ok 105 - 冲突审计不占用合法验货事件号
+  ---
+  duration_ms: 0.2042
+  type: 'test'
+  ...
+# Subtest: 终态决定并发重放只写一次，旧版本一律冲突
+ok 106 - 终态决定并发重放只写一次，旧版本一律冲突
+  ---
+  duration_ms: 0.5802
+  type: 'test'
+  ...
+# Subtest: 超时调度事件与外部同名事件相互隔离
+ok 107 - 超时调度事件与外部同名事件相互隔离
+  ---
+  duration_ms: 0.2752
+  type: 'test'
+  ...
+# Subtest: AC-03 签收后第 168 小时整允许申请
+ok 108 - AC-03 签收后第 168 小时整允许申请
+  ---
+  duration_ms: 0.1282
+  type: 'test'
+  ...
+# Subtest: AC-03 签收后多 1 毫秒拒绝，原因明确为超期
+ok 109 - AC-03 签收后多 1 毫秒拒绝，原因明确为超期
+  ---
+  duration_ms: 0.0562
+  type: 'test'
+  ...
+# Subtest: AC-04 未签收订单返回 NOT_SIGNED 且不可进入流程
+ok 110 - AC-04 未签收订单返回 NOT_SIGNED 且不可进入流程
+  ---
+  duration_ms: 0.05
+  type: 'test'
+  ...
+# Subtest: AC-04 不可退商品返回 PRODUCT_NOT_RETURNABLE 且不可进入流程
+ok 111 - AC-04 不可退商品返回 PRODUCT_NOT_RETURNABLE 且不可进入流程
+  ---
+  duration_ms: 0.045
+  type: 'test'
+  ...
+# Subtest: AC-04 未签收且不可退时优先返回 NOT_SIGNED（固化优先级）
+ok 112 - AC-04 未签收且不可退时优先返回 NOT_SIGNED（固化优先级）
+  ---
+  duration_ms: 0.0395
+  type: 'test'
+  ...
+# Subtest: 缺 orderLineId 返回 ORDER_LINE_NOT_FOUND，不混同为不可退
+ok 113 - 缺 orderLineId 返回 ORDER_LINE_NOT_FOUND，不混同为不可退
+  ---
+  duration_ms: 0.0398
+  type: 'test'
+  ...
+# Subtest: 签收瞬间（0ms）允许申请
+ok 114 - 签收瞬间（0ms）允许申请
+  ---
+  duration_ms: 0.0425
+  type: 'test'
+  ...
+# Subtest: 申请早于签收（负差值）拒绝为 OUT_OF_WINDOW
+ok 115 - 申请早于签收（负差值）拒绝为 OUT_OF_WINDOW
+  ---
+  duration_ms: 0.0547
+  type: 'test'
+  ...
+# Subtest: 第 168 小时前后各 1ms 成对边界：-1ms 允许，+1ms 拒绝
+ok 116 - 第 168 小时前后各 1ms 成对边界：-1ms 允许，+1ms 拒绝
+  ---
+  duration_ms: 0.0521
+  type: 'test'
+  ...
+# Subtest: 非法时间戳抛 INVALID_ARGUMENT，不以业务原因掩盖调用方错误
+ok 117 - 非法时间戳抛 INVALID_ARGUMENT，不以业务原因掩盖调用方错误
+  ---
+  duration_ms: 0.1297
+  type: 'test'
+  ...
+# Subtest: 快照结构错误（缺少 buyerId / returnable 非布尔）抛 INVALID_ARGUMENT
+ok 118 - 快照结构错误（缺少 buyerId / returnable 非布尔）抛 INVALID_ARGUMENT
+  ---
+  duration_ms: 0.0913
+  type: 'test'
+  ...
+# Subtest: evaluate 不修改入参且重复调用结果一致（纯函数、无副作用）
+ok 119 - evaluate 不修改入参且重复调用结果一致（纯函数、无副作用）
+  ---
+  duration_ms: 0.0986
+  type: 'test'
+  ...
+# Subtest: 所有拒绝场景 mayCreateRefundInstruction 恒为 false
+ok 120 - 所有拒绝场景 mayCreateRefundInstruction 恒为 false
+  ---
+  duration_ms: 0.0754
+  type: 'test'
+  ...
+# Subtest: 仅在 eligible=true 时允许进入仓库流程并提示 WAIT_INSPECTION
+ok 121 - 仅在 eligible=true 时允许进入仓库流程并提示 WAIT_INSPECTION
+  ---
+  duration_ms: 0.0587
+  type: 'test'
+  ...
+# Subtest: solidifyEligibilityResult 按 returnId 固化并保留 policyVersion
+ok 122 - solidifyEligibilityResult 按 returnId 固化并保留 policyVersion
+  ---
+  duration_ms: 0.0499
+  type: 'test'
+  ...
+# Subtest: solidifyEligibilityResult 缺少 evaluatedAt 或 returnId 时抛 INVALID_ARGUMENT
+ok 123 - solidifyEligibilityResult 缺少 evaluatedAt 或 returnId 时抛 INVALID_ARGUMENT
+  ---
+  duration_ms: 0.1027
+  type: 'test'
+  ...
+# Subtest: T16 同事件不同操作人分别保留冲突证据，同人重复不增加记录
+ok 124 - T16 同事件不同操作人分别保留冲突证据，同人重复不增加记录
+  ---
+  duration_ms: 0.2046
+  type: 'test'
+  ...
+# Subtest: T18 仓库不能调用客服列表，客服不能调用仓库列表
+ok 125 - T18 仓库不能调用客服列表，客服不能调用仓库列表
+  ---
+  duration_ms: 125.1776
+  type: 'test'
+  ...
+# Subtest: T18 状态行只在明确确认时显示退款已完成
+ok 126 - T18 状态行只在明确确认时显示退款已完成
+  ---
+  duration_ms: 0.1968
+  type: 'test'
+  ...
+# Subtest: T3 零时、168 小时、前后偏移 1 毫秒
+ok 127 - T3 零时、168 小时、前后偏移 1 毫秒
+  ---
+  duration_ms: 0.1704
+  type: 'test'
+  ...
+# Subtest: T3 时间戳必须为有效 UTC 毫秒，未签收或不可退有明确原因
+ok 128 - T3 时间戳必须为有效 UTC 毫秒，未签收或不可退有明确原因
+  ---
+  duration_ms: 0.2629
+  type: 'test'
+  ...
+# Subtest: T6 模拟申请接口按买家和请求键重放，订单行独立去重
+ok 129 - T6 模拟申请接口按买家和请求键重放，订单行独立去重
+  ---
+  duration_ms: 1243.6519
+  type: 'test'
+  ...
+# Subtest: T6 待验货队列、事件去重、客服交接与过期处理
+ok 130 - T6 待验货队列、事件去重、客服交接与过期处理
+  ---
+  duration_ms: 1833.2397
+  type: 'test'
+  ...
+# Subtest: TC1-A AC-01: 同一买家并发 20 次相同请求只落 1 单 1 事件
+ok 131 - TC1-A AC-01: 同一买家并发 20 次相同请求只落 1 单 1 事件
+  ---
+  duration_ms: 1.4904
+  type: 'test'
+  ...
+# TC1-A evidence {"concurrentCount":20,"uniqueReturnIds":1,"status201":20,"replayed":19,"events":1,"sample":[{"label":"concurrent\#1","status":201,"returnId":"RET-000001","bodyStatus":"CHECKING","version":1,"replayed":false,"ms":0.451},{"label":"concurrent\#2","status":201,"returnId":"RET-000001","bodyStatus":"CHECKING","version":1,"replayed":true,"ms":0.487},{"label":"concurrent\#3","status":201,"returnId":"RET-000001","bodyStatus":"CHECKING","version":1,"replayed":true,"ms":0.497}]}
+# Subtest: TC1-B AC-02: 同键改参数返回 409，且不新增记录
+ok 132 - TC1-B AC-02: 同键改参数返回 409，且不新增记录
+  ---
+  duration_ms: 0.2445
+  type: 'test'
+  ...
+# Subtest: TC1-C 越权与权限: 跨买家 404 且不泄露订单详情；缺身份 401；角色不符 403
+ok 133 - TC1-C 越权与权限: 跨买家 404 且不泄露订单详情；缺身份 401；角色不符 403
+  ---
+  duration_ms: 0.2432
+  type: 'test'
+  ...
+# Subtest: TC1-D 同订单行换幂等键重复申请返回 409 DUPLICATE_APPLICATION
+ok 134 - TC1-D 同订单行换幂等键重复申请返回 409 DUPLICATE_APPLICATION
+  ---
+  duration_ms: 0.1588
+  type: 'test'
+  ...
+# Subtest: TC1-E 超时后用原幂等键重试/查询复用原单，不重复提交
+ok 135 - TC1-E 超时后用原幂等键重试/查询复用原单，不重复提交
+  ---
+  duration_ms: 0.2313
+  type: 'test'
+  ...
+# Subtest: TC1-F T14 修订回归: 幂等重放/查询返回主记录当前 status/version 而非固化快照
+ok 136 - TC1-F T14 修订回归: 幂等重放/查询返回主记录当前 status/version 而非固化快照
+  ---
+  duration_ms: 0.1716
+  type: 'test'
+  ...
+# Subtest: TC1-G T14 修订回归: 同一幂等键跨不同订单行并发被正确串行（同参/异参均不误判）
+ok 137 - TC1-G T14 修订回归: 同一幂等键跨不同订单行并发被正确串行（同参/异参均不误判）
+  ---
+  duration_ms: 0.1941
+  type: 'test'
+  ...
+# Subtest: TC1-H R8 单测记录: 申请接口本用例耗时与 P95 基线（非 10 分钟压测）
+ok 138 - TC1-H R8 单测记录: 申请接口本用例耗时与 P95 基线（非 10 分钟压测）
+  ---
+  duration_ms: 0.3859
+  type: 'test'
+  ...
+# TC1-H p95-baseline {"samples":20,"p95Ms":0.014,"note":"unit-level baseline only; formal AC/R8 P95<=500ms requires M6 load test"}
+# Subtest: T18 对账员按单可查待对账金额，不能查其他单、列表或提交决定
+ok 139 - T18 对账员按单可查待对账金额，不能查其他单、列表或提交决定
+  ---
+  duration_ms: 244.812
+  type: 'test'
+  ...
+# Subtest: T1 五个基础字段缺少确认信号时，已退款状态仍不能显示成功
+ok 140 - T1 五个基础字段缺少确认信号时，已退款状态仍不能显示成功
+  ---
+  duration_ms: 1.189
+  type: 'test'
+  ...
+# Subtest: T6 事件摘要逐字节对比 Node SHA-256，覆盖 UTF-8、填充边界和多块消息
+ok 141 - T6 事件摘要逐字节对比 Node SHA-256，覆盖 UTF-8、填充边界和多块消息
+  ---
+  duration_ms: 38.8588
+  type: 'test'
+  ...
+# Subtest: T6 相同客服操作重载后事件号不变，操作或操作者变化产生新事件号
+ok 142 - T6 相同客服操作重载后事件号不变，操作或操作者变化产生新事件号
+  ---
+  duration_ms: 1.1465
+  type: 'test'
+  ...
+# Subtest: T16 显式事件号被复用且版本仍有效时阻止异参、跨事件类型重放
+ok 143 - T16 显式事件号被复用且版本仍有效时阻止异参、跨事件类型重放
+  ---
+  duration_ms: 1.2079
+  type: 'test'
+  ...
+# Subtest: T16 客服过期决定保留独立冲突证据，重复请求不重复记账
+ok 144 - T16 客服过期决定保留独立冲突证据，重复请求不重复记账
+  ---
+  duration_ms: 0.5874
+  type: 'test'
+  ...
+# Subtest: T16 内部超时号与同名外部事件互不消费，重复调度不重复推进
+ok 145 - T16 内部超时号与同名外部事件互不消费，重复调度不重复推进
+  ---
+  duration_ms: 0.5482
+  type: 'test'
+  ...
+1..145
+# tests 145
+# suites 0
+# pass 145
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4428.1489

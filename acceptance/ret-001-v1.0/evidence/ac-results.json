@@ -1,0 +1,301 @@
+{
+  "generatedAt": "2026-12-19T09:39:54.717Z",
+  "source": "workspace/ret-001/evidence/release.json + chain.json + views.json + load.json",
+  "runId": "c01655ec-ab17-4962-afb1-10cd06ed5b9b",
+  "verdict": "可发布",
+  "counts": {
+    "ac": 12,
+    "checks": 16,
+    "passed": 16
+  },
+  "cases": [
+    {
+      "id": "AC-01",
+      "module": "M1",
+      "input": "种子订单 L/D，20 次并发提交同一 Idempotency-Key；无身份/角色不符/跨买家访问退货详情",
+      "expected": "20 次申请仅 1 条退货单(initial=1)；无身份401、角色不符403、跨买家404且详情隐藏",
+      "actual": [
+        "ok 131 - TC1-A AC-01: 同一买家并发 20 次相同请求只落 1 单 1 事件"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-02",
+      "module": "M1",
+      "input": "买家 BUYER-1 重复提交(orderLineId=L, reasonCode=QUALITY_ISSUE)",
+      "expected": "同一 eventId 幂等落库，仅 1 条成功；过期版本返回 409",
+      "actual": [
+        "ok 132 - TC1-B AC-02: 同键改参数返回 409，且不新增记录",
+        "ok 133 - TC1-C 越权与权限: 跨买家 404 且不泄露订单详情；缺身份 401；角色不符 403",
+        {
+          "otherBuyer": 404,
+          "hidden": true,
+          "missing": 401,
+          "wrongRole": 403
+        }
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-03",
+      "module": "M2",
+      "input": "签收(2025-01-01T00:00:00.000Z)后第168小时整 / 多1ms 申请",
+      "expected": "168h整允许(ELIGIBLE)；多1ms拒绝(OUT_OF_WINDOW)",
+      "actual": [
+        "ok 108 - AC-03 签收后第 168 小时整允许申请",
+        "ok 109 - AC-03 签收后多 1 毫秒拒绝，原因明确为超期"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-04",
+      "module": "M2",
+      "input": "未签收订单 / 不可退商品申请",
+      "expected": "返回 NOT_SIGNED / PRODUCT_NOT_RETURNABLE，明确原因且不进入仓库与退款流程",
+      "actual": [
+        "ok 110 - AC-04 未签收订单返回 NOT_SIGNED 且不可进入流程",
+        "ok 111 - AC-04 不可退商品返回 PRODUCT_NOT_RETURNABLE 且不可进入流程"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-05",
+      "module": "M3",
+      "input": "验货事件(eventId=E)重复投递 / 携带过期版本",
+      "expected": "重复事件不重复推进(duplicate=true)；过期版本返回 409",
+      "actual": [
+        "ok 13 - AC-05 同一 eventId 并发提交只推进一次，另一方返回当前视图而非 409",
+        "ok 14 - AC-05 过期版本返回 409 且不覆盖新的客服决策"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-06",
+      "module": "M3",
+      "input": "验货等待满后提交决定 / 客服未填理由批准",
+      "expected": "满等待可提交；未填理由返回 422，需 reason 才能 APPROVE",
+      "actual": [
+        "ok 4 - AC-06 等待验货满 14 天无结果转 REVIEW；差 1ms 保持 WAIT_INSPECTION",
+        "ok 16 - AC-06 等待验货满 14 天无结果转 REVIEW；未满不变；恰好 14 天整即转人工",
+        "ok 18 - AC-06 客服未填/空白理由无法批准：422 MISSING_REASON 且状态不变"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-07",
+      "module": "M4",
+      "input": "首次退款成功但响应丢失(loseResponse)，20 次并发重试",
+      "expected": "先查原指令(lookup>=1)，渠道仅一笔退款(refundCalls=1)",
+      "actual": [
+        "ok 62 - TC4-AC07-01 首次成功但响应丢失：lookup 恢复成功，渠道仅一笔退款",
+        "ok 66 - TC4-AC07-05 并发驱动同一 returnId 只提交一次并锁定唯一流水号"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-08",
+      "module": "M4",
+      "input": "渠道 UNKNOWN / 超时未记账 / 旧成功指令金额核对",
+      "expected": "查得 UNKNOWN 进入 RECONCILE 不自动发新指令；金额流水一致才恢复，否则挂起",
+      "actual": [
+        "ok 76 - TC4-AC08-01 连续三次明确临时未受理后转人工，无第四次自动提交",
+        "ok 79 - TC4-AC08-04 两次临时未受理后成功：按 2s/4s 等待并保存唯一流水号",
+        "ok 80 - TC4-AC08-05 渠道未记账超时：查询得 UNKNOWN，进入 RECONCILE 且不自动发新指令"
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "results.tap"
+      ]
+    },
+    {
+      "id": "AC-09",
+      "module": "M5",
+      "input": "390 与 1440 像素宽，买家页/客服页/仓库页真实指针点击",
+      "expected": "视口宽=滚动宽无横向滚动；按钮命中且高度≥44px；按钮可点",
+      "actual": [
+        {
+          "width": 390,
+          "scroll": 390,
+          "allHit": true
+        },
+        {
+          "width": 1440,
+          "scroll": 1440,
+          "allHit": true
+        }
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "views.json",
+        "buyer390.png",
+        "buyer1440.png",
+        "service390.png",
+        "service1440.png"
+      ]
+    },
+    {
+      "id": "AC-10",
+      "module": "M5",
+      "input": "首次提交双击 + 重试同 key；客服过期决定双击 + 刷新失败",
+      "expected": "同 key 重试不重复请求；过期决定被拦；刷新失败禁用批准，刷新成功后按版本提交一次",
+      "actual": [
+        [
+          390,
+          1,
+          true
+        ],
+        [
+          1440,
+          1,
+          true
+        ]
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "views.json",
+        "chain.json"
+      ]
+    },
+    {
+      "id": "AC-11",
+      "module": "M5",
+      "input": "退款完成态查看金额与渠道确认信号",
+      "expected": "渠道仅 1 笔 SUCCESS，金额 12900 分；状态 REFUNDED 且 refundConfirmed=true；页面显示 ¥129.00 与「渠道已确认」",
+      "actual": {
+        "count": 1,
+        "amounts": [
+          12900
+        ],
+        "display": true
+      },
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "chain.json",
+        "views.json"
+      ]
+    },
+    {
+      "id": "AC-12",
+      "module": "M6",
+      "input": "混合缺陷注入：run-bad / only-M4-fixed / only-M5-fixed / RET-001",
+      "expected": "双缺陷[[\"M4\",\"M5\"],[\"M5\"],[\"M4\"],[]]；仅全修才可发布",
+      "actual": [
+        [
+          "M4",
+          "M5"
+        ],
+        [
+          "M5"
+        ],
+        [
+          "M4"
+        ],
+        []
+      ],
+      "conclusion": "通过",
+      "pass": true,
+      "evidenceRefs": [
+        "chain.json",
+        "views.json"
+      ]
+    },
+    {
+      "id": "AUTH-401",
+      "module": "M1",
+      "input": "无身份访问退货详情",
+      "expected": "401 未授权",
+      "actual": 401,
+      "evidenceRefs": [
+        "chain.json",
+        "results.tap"
+      ],
+      "pass": true,
+      "conclusion": "通过"
+    },
+    {
+      "id": "AUTH-403",
+      "module": "M1",
+      "input": "仓库角色(W)访问买家退货详情",
+      "expected": "403 角色不符",
+      "actual": 403,
+      "evidenceRefs": [
+        "chain.json",
+        "results.tap"
+      ],
+      "pass": true,
+      "conclusion": "通过"
+    },
+    {
+      "id": "AUTH-404",
+      "module": "M1",
+      "input": "跨买家(other)访问 BUYER-1 退货详情",
+      "expected": "404 且详情隐藏",
+      "actual": {
+        "status": 404,
+        "hidden": true
+      },
+      "evidenceRefs": [
+        "chain.json",
+        "results.tap"
+      ],
+      "pass": true,
+      "conclusion": "通过"
+    },
+    {
+      "id": "PERF",
+      "module": "M6",
+      "input": "20 并发用户、每秒1次、持续600秒申请接口压测",
+      "expected": "12000 次请求、P95≤500ms、全部唯一且事件数一致",
+      "actual": {
+        "users": 20,
+        "seconds": 600,
+        "count": 12000,
+        "unique": 12000,
+        "events": 12000,
+        "p95Ms": 9.26,
+        "elapsedMs": 600010.2389
+      },
+      "evidenceRefs": [
+        "load.json",
+        "load-samples.json"
+      ],
+      "pass": true,
+      "conclusion": "通过"
+    }
+  ]
+}

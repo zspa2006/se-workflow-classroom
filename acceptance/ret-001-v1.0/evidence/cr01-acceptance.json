@@ -1,0 +1,138 @@
+{
+  "change": "CR-01 新申请退货期限 168h -> 240h",
+  "generatedAt": "2026-12-19T09:19:35.911Z",
+  "sourceWindowHours": 168,
+  "contractVersion": "1.0.0",
+  "policyVersion": "RET-ELIG-1.0.0",
+  "note": "脚本不改业务源码；窗口参数化仅用于变更前后双窗口对照。变更后将 RETURN_WINDOW_MS 改为 240h 并重跑，crossCheck 会在 sourceWindowHours=240 时自动跳过。",
+  "cases": [
+    {
+      "id": "CR01-01",
+      "name": "签收后200h：旧版拒绝",
+      "submittedAt": "2025-01-09T08:00:00.000Z",
+      "old168": {
+        "eligible": false,
+        "reasonCode": "OUT_OF_WINDOW"
+      },
+      "new240": {
+        "eligible": true,
+        "reasonCode": "ELIGIBLE"
+      },
+      "expected": {
+        "old168": false,
+        "new240": true
+      },
+      "pass": true
+    },
+    {
+      "id": "CR01-02",
+      "name": "签收后240h整：新版允许",
+      "submittedAt": "2025-01-11T00:00:00.000Z",
+      "old168": {
+        "eligible": false,
+        "reasonCode": "OUT_OF_WINDOW"
+      },
+      "new240": {
+        "eligible": true,
+        "reasonCode": "ELIGIBLE"
+      },
+      "expected": {
+        "old168": false,
+        "new240": true
+      },
+      "pass": true
+    },
+    {
+      "id": "CR01-03",
+      "name": "签收后240h+1ms：新版拒绝",
+      "submittedAt": "2025-01-11T00:00:00.001Z",
+      "old168": {
+        "eligible": false,
+        "reasonCode": "OUT_OF_WINDOW"
+      },
+      "new240": {
+        "eligible": false,
+        "reasonCode": "OUT_OF_WINDOW"
+      },
+      "expected": {
+        "old168": false,
+        "new240": false
+      },
+      "pass": true
+    },
+    {
+      "id": "CR01-04",
+      "name": "签收后168h整：旧版允许",
+      "submittedAt": "2025-01-08T00:00:00.000Z",
+      "old168": {
+        "eligible": true,
+        "reasonCode": "ELIGIBLE"
+      },
+      "new240": {
+        "eligible": true,
+        "reasonCode": "ELIGIBLE"
+      },
+      "expected": {
+        "old168": true,
+        "new240": true
+      },
+      "pass": true
+    },
+    {
+      "id": "CR01-05",
+      "name": "签收后168h+1ms：旧版拒绝",
+      "submittedAt": "2025-01-08T00:00:00.001Z",
+      "old168": {
+        "eligible": false,
+        "reasonCode": "OUT_OF_WINDOW"
+      },
+      "new240": {
+        "eligible": true,
+        "reasonCode": "ELIGIBLE"
+      },
+      "expected": {
+        "old168": false,
+        "new240": true
+      },
+      "pass": true
+    }
+  ],
+  "crossCheck": [
+    {
+      "id": "CR01-01",
+      "realEligible": false,
+      "scriptedEligible": false,
+      "match": true,
+      "reasonCode": "OUT_OF_WINDOW"
+    },
+    {
+      "id": "CR01-02",
+      "realEligible": false,
+      "scriptedEligible": false,
+      "match": true,
+      "reasonCode": "OUT_OF_WINDOW"
+    },
+    {
+      "id": "CR01-03",
+      "realEligible": false,
+      "scriptedEligible": false,
+      "match": true,
+      "reasonCode": "OUT_OF_WINDOW"
+    },
+    {
+      "id": "CR01-04",
+      "realEligible": true,
+      "scriptedEligible": true,
+      "match": true,
+      "reasonCode": "ELIGIBLE"
+    },
+    {
+      "id": "CR01-05",
+      "realEligible": false,
+      "scriptedEligible": false,
+      "match": true,
+      "reasonCode": "OUT_OF_WINDOW"
+    }
+  ],
+  "verdict": "PASS"
+}

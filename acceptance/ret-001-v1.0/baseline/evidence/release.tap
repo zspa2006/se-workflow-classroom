@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: T24 全链路交付与回退复核
+ok 1 - T24 全链路交付与回退复核
+  ---
+  duration_ms: 156.6103
+  type: 'test'
+  ...
+# {"checks":{"run-bad":["M5","M4"],"only-M4-fixed":["M5"],"only-M5-fixed":["M4"],"missing":["M5"],"not-run":["M1"],"unauthorized":["M1","AUTH"],"slow":["PERFORMANCE"]},"rollback":{"paused":true,"blocked":true,"preserved":true,"verifiedBeforeResume":true,"resumed":true,"before":"REQUESTED","after":"SUCCESS","receipt":"PR-000001-A","refunds":1,"lookups":2},"p95Ms":8.56,"prior":23}
+# Subtest: T22 申请、资格、验货、争议、模拟退款、进度视图与双故障归因
+ok 2 - T22 申请、资格、验货、争议、模拟退款、进度视图与双故障归因
+  ---
+  duration_ms: 96.2294
+  type: 'test'
+  ...
+# {"cases":[{"scenario":"run-bad","verdict":"不发布","issues":["M4","M5"]},{"scenario":"only-M4-fixed","verdict":"不发布","issues":["M5"]},{"scenario":"only-M5-fixed","verdict":"不发布","issues":["M4"]},{"scenario":"unauthorized","verdict":"不发布","issues":["AUTH","M1"]},{"scenario":"slow","verdict":"不发布","issues":["PERFORMANCE"]}],"confirmed":{"status":"REFUNDED","version":5,"amountFen":12900,"updatedAt":"2026-01-02T00:00:00.000Z","nextAction":"DONE","refundConfirmed":true},"refunds":1,"p95Ms":8.56}
+# Subtest: T19 删除证据的副本均不得放行
+ok 3 - T19 删除证据的副本均不得放行
+  ---
+  duration_ms: 56.1151
+  type: 'test'
+  ...
+# Subtest: AC-11 AC-12 发布门禁单测，真实证据在只读副本上逐项故障注入
+ok 4 - AC-11 AC-12 发布门禁单测，真实证据在只读副本上逐项故障注入
+  ---
+  duration_ms: 124.145
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 493.9568

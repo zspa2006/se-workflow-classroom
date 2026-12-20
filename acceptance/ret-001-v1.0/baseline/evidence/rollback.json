@@ -1,0 +1,12 @@
+{
+  "paused": true,
+  "blocked": true,
+  "preserved": true,
+  "verifiedBeforeResume": true,
+  "resumed": true,
+  "before": "REQUESTED",
+  "after": "SUCCESS",
+  "receipt": "PR-000001-A",
+  "refunds": 1,
+  "lookups": 2
+}

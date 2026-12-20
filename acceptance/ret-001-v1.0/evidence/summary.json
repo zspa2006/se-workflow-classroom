@@ -1,0 +1,23 @@
+{
+  "verdict": "可发布",
+  "passed": 149,
+  "counts": [
+    145,
+    4
+  ],
+  "ac": 12,
+  "p95Ms": 9.26,
+  "loadMode": "新运行",
+  "finished": "2026-12-19T09:39:50.278Z",
+  "source": "workspace/ret-001 (本轮交付)",
+  "runId": "c01655ec-ab17-4962-afb1-10cd06ed5b9b",
+  "nodeVersion": "v24.13.0",
+  "exitCodes": {
+    "checks": 0,
+    "views": 0,
+    "rollback": 0,
+    "load": 0,
+    "verifyGate": 0,
+    "releaseChecks": 0
+  }
+}
