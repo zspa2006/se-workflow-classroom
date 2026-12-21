@@ -1,0 +1,907 @@
+{
+  "generatedAt": "2026-12-20T04:37:09.258Z",
+  "nodeVersion": "v24.19.0",
+  "platform": "win32",
+  "appDir": "F:\\work\\Software Engineering\\se-workflow-classroom-main\\se-workflow-classroom-main\\deploy\\ret-001-v1.0",
+  "approval": {
+    "source": "2号 给6号-审批决定.json（docs/ret001-2号）",
+    "proposalId": "CR2",
+    "status": "approved",
+    "rule": "CR-01 新申请退货期限 168 小时 → 240 小时；旧申请沿用受理时策略",
+    "rejectedProposal": "CR1 驳回后仍为 168 小时（v1.0 原文保留）",
+    "resultingSpecVersion": "v1.1"
+  },
+  "policyVersions": {
+    "1.0.0": {
+      "returnWindowHours": 168,
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "specVersion": "v1.0"
+    },
+    "1.1.0": {
+      "returnWindowHours": 240,
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "specVersion": "v1.1"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "01-baseline-v1.0-demo-console.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000001 只读追踪）"
+    },
+    {
+      "file": "02-baseline-buyer-progress-paid.png",
+      "description": "买家进度页 RET-000002"
+    },
+    {
+      "file": "03-switch-v1.1-old-order-unchanged.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000001 只读追踪）"
+    },
+    {
+      "file": "04-switch-v1.1-new-200h-allowed.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000006 只读追踪）"
+    },
+    {
+      "file": "05-switch-v1.1-240h-boundary-rejected.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000007 只读追踪）"
+    },
+    {
+      "file": "06-rollback-v1.0-refunded-old-order.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000006 只读追踪）"
+    },
+    {
+      "file": "07-rollback-buyer-progress-old-refunded.png",
+      "description": "买家进度页 RET-000006"
+    }
+  ],
+  "steps": [
+    {
+      "name": "部署基线 v1.0：待验货单与已退款单已保存",
+      "at": "2026-12-20T04:37:10.431Z",
+      "detail": {
+        "waitId": "RET-000001",
+        "paidId": "RET-000002"
+      }
+    },
+    {
+      "name": "v1.0 基线：200h 新申请被拒绝（OUT_OF_WINDOW）",
+      "at": "2026-12-20T04:37:12.767Z",
+      "detail": {
+        "returnId": "RET-000005"
+      }
+    },
+    {
+      "name": "同进程切换到 v1.1.0：旧单状态/版本/流水不变",
+      "at": "2026-12-20T04:37:12.796Z",
+      "detail": {
+        "entry": "PLC-001"
+      }
+    },
+    {
+      "name": "v1.1：200h 新申请允许（policyVersion 1.1.0）并已产生退款",
+      "at": "2026-12-20T04:37:13.770Z",
+      "detail": {
+        "returnId": "RET-000006",
+        "refunds": 1,
+        "providerRef": "PR-000005-RET-000006"
+      }
+    },
+    {
+      "name": "v1.1：240h+1ms 新申请被拒绝（OUT_OF_WINDOW）",
+      "at": "2026-12-20T04:37:14.684Z",
+      "detail": {
+        "returnId": "RET-000007"
+      }
+    },
+    {
+      "name": "回退到 v1.0.0：已产生退款不撤销、不重复，旧单不变",
+      "at": "2026-12-20T04:37:15.639Z",
+      "detail": {
+        "entry": "PLC-002"
+      }
+    },
+    {
+      "name": "回退后新申请恢复 168h：200h 新申请被拒绝（OUT_OF_WINDOW）",
+      "at": "2026-12-20T04:37:15.702Z",
+      "detail": {
+        "returnId": "RET-000008"
+      }
+    },
+    {
+      "name": "rollback.cjs 演练通过：暂停派发→核对在途流水→恢复",
+      "at": "2026-12-20T04:37:17.362Z",
+      "detail": {
+        "paused": true,
+        "blocked": true,
+        "preserved": true,
+        "verifiedBeforeResume": true,
+        "resumed": true,
+        "before": "REQUESTED",
+        "after": "SUCCESS",
+        "receipt": "PR-000001-A",
+        "refunds": 1,
+        "lookups": 2
+      }
+    },
+    {
+      "name": "RET_DATA_FILE 重启验证：策略版本与全部订单、流水保留，无重复退款",
+      "at": "2026-12-20T04:40:06.513Z",
+      "detail": {
+        "dataFile": "F:\\work\\Software Engineering\\se-workflow-classroom-main\\se-workflow-classroom-main\\docs\\ret001-6号\\evidence\\role6-state.json"
+      }
+    }
+  ],
+  "server": {
+    "baseUrl": "http://127.0.0.1:58208",
+    "dataFile": "F:\\work\\Software Engineering\\se-workflow-classroom-main\\se-workflow-classroom-main\\docs\\ret001-6号\\evidence\\role6-state.json"
+  },
+  "baseline": {
+    "policy": {
+      "activeVersion": "1.0.0",
+      "active": {
+        "policyVersion": "1.0.0",
+        "specVersion": "v1.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "returnWindowHours": 168,
+        "returnWindowMs": 604800000,
+        "label": "v1.0 基线（新申请退货期限 168 小时）"
+      }
+    },
+    "clockNowIso": "2026-12-20T04:37:09.261Z",
+    "baseMs": 1797741429261,
+    "waitOrder": {
+      "returnId": "RET-000001",
+      "status": "WAIT_INSPECTION",
+      "version": 2,
+      "policyVersion": "1.0.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityReasonCode": "ELIGIBLE",
+      "refundConfirmed": false,
+      "providerRef": null,
+      "refundInstruction": null,
+      "calls": {
+        "refund": 0,
+        "lookup": 0
+      },
+      "successCount": 0,
+      "providerLedger": [],
+      "audits": [
+        {
+          "eventId": "ELIG-RET-000001",
+          "fromStatus": "CHECKING",
+          "toStatus": "WAIT_INSPECTION",
+          "reason": "ELIGIBLE"
+        }
+      ]
+    },
+    "paidOrder": {
+      "returnId": "RET-000002",
+      "status": "REFUNDED",
+      "version": 5,
+      "policyVersion": "1.0.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityReasonCode": "ELIGIBLE",
+      "refundConfirmed": true,
+      "providerRef": "PR-000001-RET-000002",
+      "refundInstruction": {
+        "state": "SUCCESS",
+        "providerRef": "PR-000001-RET-000002",
+        "amountFen": 12900,
+        "attempts": 1
+      },
+      "calls": {
+        "refund": 1,
+        "lookup": 0
+      },
+      "successCount": 1,
+      "providerLedger": [
+        {
+          "seq": 1,
+          "state": "SUCCESS",
+          "providerRef": "PR-000001-RET-000002",
+          "amountFen": 12900,
+          "at": "2026-12-20T04:37:09.261Z"
+        }
+      ],
+      "audits": [
+        {
+          "eventId": "ELIG-RET-000002",
+          "fromStatus": "CHECKING",
+          "toStatus": "WAIT_INSPECTION",
+          "reason": "ELIGIBLE"
+        },
+        {
+          "eventId": "SEED-INSP-PASS-RET-000002",
+          "fromStatus": "WAIT_INSPECTION",
+          "toStatus": "APPROVED",
+          "reason": "INSPECTION_PASS"
+        },
+        {
+          "eventId": "REFUND-START-RET-000002-3",
+          "fromStatus": "APPROVED",
+          "toStatus": "REFUNDING",
+          "reason": "REFUND_INSTRUCTION_STARTED"
+        },
+        {
+          "eventId": "REFUND-SUCCESS-RET-000002-PR-000001-RET-000002",
+          "fromStatus": "REFUNDING",
+          "toStatus": "REFUNDED",
+          "reason": "REFUND_CONFIRMED"
+        }
+      ]
+    }
+  },
+  "v10Reject200h": {
+    "nowIso": "2026-12-27T12:37:09.261Z",
+    "orderLineId": "OL-DEMO-TIMEOUT",
+    "elapsedHours": 200,
+    "returnId": "RET-000005",
+    "result": {
+      "returnId": "RET-000005",
+      "status": "REJECTED",
+      "version": 2,
+      "policyVersion": "1.0.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityReasonCode": "OUT_OF_WINDOW",
+      "refundConfirmed": false,
+      "providerRef": null,
+      "refundInstruction": null,
+      "calls": {
+        "refund": 0,
+        "lookup": 0
+      },
+      "successCount": 0,
+      "providerLedger": [],
+      "audits": [
+        {
+          "eventId": "ELIG-RET-000005",
+          "fromStatus": "CHECKING",
+          "toStatus": "REJECTED",
+          "reason": "OUT_OF_WINDOW"
+        }
+      ]
+    }
+  },
+  "switch": {
+    "entry": {
+      "id": "PLC-001",
+      "action": "switch",
+      "at": "2026-12-27T12:37:09.261Z",
+      "actor": "DEMO-ADMIN",
+      "fromVersion": "1.0.0",
+      "toVersion": "1.1.0",
+      "reason": "依据 2 号批准记录 CR-01/CR2 与 5 号新版结论：仅新申请延长至 240 小时，旧申请沿用受理时策略",
+      "approvalRef": "CR-01 / CR2"
+    },
+    "activeAfter": {
+      "policyVersion": "1.1.0",
+      "specVersion": "v1.1",
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "returnWindowHours": 240,
+      "returnWindowMs": 864000000,
+      "label": "v1.1 CR-01（仅新申请退货期限 240 小时）",
+      "approvalRef": "CR-01 / CR2"
+    },
+    "oldOrdersUnchanged": true,
+    "oldOrders": {
+      "waitOrder": {
+        "returnId": "RET-000001",
+        "status": "WAIT_INSPECTION",
+        "version": 2,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": false,
+        "providerRef": null,
+        "refundInstruction": null,
+        "calls": {
+          "refund": 0,
+          "lookup": 0
+        },
+        "successCount": 0,
+        "providerLedger": [],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000001",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          }
+        ]
+      },
+      "paidOrder": {
+        "returnId": "RET-000002",
+        "status": "REFUNDED",
+        "version": 5,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": true,
+        "providerRef": "PR-000001-RET-000002",
+        "refundInstruction": {
+          "state": "SUCCESS",
+          "providerRef": "PR-000001-RET-000002",
+          "amountFen": 12900,
+          "attempts": 1
+        },
+        "calls": {
+          "refund": 1,
+          "lookup": 0
+        },
+        "successCount": 1,
+        "providerLedger": [
+          {
+            "seq": 1,
+            "state": "SUCCESS",
+            "providerRef": "PR-000001-RET-000002",
+            "amountFen": 12900,
+            "at": "2026-12-20T04:37:09.261Z"
+          }
+        ],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000002",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          },
+          {
+            "eventId": "SEED-INSP-PASS-RET-000002",
+            "fromStatus": "WAIT_INSPECTION",
+            "toStatus": "APPROVED",
+            "reason": "INSPECTION_PASS"
+          },
+          {
+            "eventId": "REFUND-START-RET-000002-3",
+            "fromStatus": "APPROVED",
+            "toStatus": "REFUNDING",
+            "reason": "REFUND_INSTRUCTION_STARTED"
+          },
+          {
+            "eventId": "REFUND-SUCCESS-RET-000002-PR-000001-RET-000002",
+            "fromStatus": "REFUNDING",
+            "toStatus": "REFUNDED",
+            "reason": "REFUND_CONFIRMED"
+          }
+        ]
+      }
+    }
+  },
+  "v11Allow200h": {
+    "orderLineId": "OL-DEMO-LOSE-RESP",
+    "elapsedHours": 200,
+    "returnId": "RET-000006",
+    "beforeInspection": {
+      "returnId": "RET-000006",
+      "status": "WAIT_INSPECTION",
+      "version": 2,
+      "policyVersion": "1.1.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "eligibilityReasonCode": "ELIGIBLE",
+      "refundConfirmed": false,
+      "providerRef": null,
+      "refundInstruction": null,
+      "calls": {
+        "refund": 0,
+        "lookup": 0
+      },
+      "successCount": 0,
+      "providerLedger": [],
+      "audits": [
+        {
+          "eventId": "ELIG-RET-000006",
+          "fromStatus": "CHECKING",
+          "toStatus": "WAIT_INSPECTION",
+          "reason": "ELIGIBLE"
+        }
+      ]
+    },
+    "afterRefund": {
+      "returnId": "RET-000006",
+      "status": "REFUNDED",
+      "version": 5,
+      "policyVersion": "1.1.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "eligibilityReasonCode": "ELIGIBLE",
+      "refundConfirmed": true,
+      "providerRef": "PR-000005-RET-000006",
+      "refundInstruction": {
+        "state": "SUCCESS",
+        "providerRef": "PR-000005-RET-000006",
+        "amountFen": 12900,
+        "attempts": 1
+      },
+      "calls": {
+        "refund": 1,
+        "lookup": 0
+      },
+      "successCount": 1,
+      "providerLedger": [
+        {
+          "seq": 5,
+          "state": "SUCCESS",
+          "providerRef": "PR-000005-RET-000006",
+          "amountFen": 12900,
+          "at": "2026-12-27T12:37:09.261Z"
+        }
+      ],
+      "audits": [
+        {
+          "eventId": "ELIG-RET-000006",
+          "fromStatus": "CHECKING",
+          "toStatus": "WAIT_INSPECTION",
+          "reason": "ELIGIBLE"
+        },
+        {
+          "eventId": "ROLE6-INSP-PASS-V11",
+          "fromStatus": "WAIT_INSPECTION",
+          "toStatus": "APPROVED",
+          "reason": "INSPECTION_PASS"
+        },
+        {
+          "eventId": "REFUND-START-RET-000006-3",
+          "fromStatus": "APPROVED",
+          "toStatus": "REFUNDING",
+          "reason": "REFUND_INSTRUCTION_STARTED"
+        },
+        {
+          "eventId": "REFUND-SUCCESS-RET-000006-PR-000005-RET-000006",
+          "fromStatus": "REFUNDING",
+          "toStatus": "REFUNDED",
+          "reason": "REFUND_CONFIRMED"
+        }
+      ]
+    }
+  },
+  "v11Boundary240hPlus1ms": {
+    "nowIso": "2026-12-29T04:37:09.262Z",
+    "orderLineId": "OL-DEMO-LATE-CONFIRM",
+    "elapsedHours": "240h+1ms",
+    "returnId": "RET-000007",
+    "result": {
+      "returnId": "RET-000007",
+      "status": "REJECTED",
+      "version": 2,
+      "policyVersion": "1.1.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "eligibilityReasonCode": "OUT_OF_WINDOW",
+      "refundConfirmed": false,
+      "providerRef": null,
+      "refundInstruction": null,
+      "calls": {
+        "refund": 0,
+        "lookup": 0
+      },
+      "successCount": 0,
+      "providerLedger": [],
+      "audits": [
+        {
+          "eventId": "ELIG-RET-000007",
+          "fromStatus": "CHECKING",
+          "toStatus": "REJECTED",
+          "reason": "OUT_OF_WINDOW"
+        }
+      ]
+    }
+  },
+  "rollback": {
+    "pause": {
+      "workerConfig": {
+        "autoEligibility": true,
+        "autoRefund": false
+      }
+    },
+    "inflightBeforeRollback": {
+      "nowIso": "2026-12-29T04:37:09.262Z",
+      "refundingReturns": [],
+      "refundInstructions": []
+    },
+    "entry": {
+      "id": "PLC-002",
+      "action": "rollback",
+      "at": "2026-12-29T04:37:09.262Z",
+      "actor": "DEMO-ADMIN",
+      "fromVersion": "1.1.0",
+      "toVersion": "1.0.0",
+      "reason": "CR-01 回退：恢复 168 小时基线；已产生的退款不撤销、不重复提交",
+      "approvalRef": "CR-01 / CR2"
+    },
+    "activeAfter": {
+      "policyVersion": "1.0.0",
+      "specVersion": "v1.0",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "returnWindowHours": 168,
+      "returnWindowMs": 604800000,
+      "label": "v1.0 基线（新申请退货期限 168 小时）"
+    },
+    "historyAfter": [
+      {
+        "id": "PLC-001",
+        "action": "switch",
+        "at": "2026-12-27T12:37:09.261Z",
+        "actor": "DEMO-ADMIN",
+        "fromVersion": "1.0.0",
+        "toVersion": "1.1.0",
+        "reason": "依据 2 号批准记录 CR-01/CR2 与 5 号新版结论：仅新申请延长至 240 小时，旧申请沿用受理时策略",
+        "approvalRef": "CR-01 / CR2"
+      },
+      {
+        "id": "PLC-002",
+        "action": "rollback",
+        "at": "2026-12-29T04:37:09.262Z",
+        "actor": "DEMO-ADMIN",
+        "fromVersion": "1.1.0",
+        "toVersion": "1.0.0",
+        "reason": "CR-01 回退：恢复 168 小时基线；已产生的退款不撤销、不重复提交",
+        "approvalRef": "CR-01 / CR2"
+      }
+    ],
+    "unrevoked": {
+      "v11RefundedOrder": {
+        "returnId": "RET-000006",
+        "status": "REFUNDED",
+        "version": 5,
+        "policyVersion": "1.1.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": true,
+        "providerRef": "PR-000005-RET-000006",
+        "refundInstruction": {
+          "state": "SUCCESS",
+          "providerRef": "PR-000005-RET-000006",
+          "amountFen": 12900,
+          "attempts": 1
+        },
+        "calls": {
+          "refund": 1,
+          "lookup": 0
+        },
+        "successCount": 1,
+        "providerLedger": [
+          {
+            "seq": 5,
+            "state": "SUCCESS",
+            "providerRef": "PR-000005-RET-000006",
+            "amountFen": 12900,
+            "at": "2026-12-27T12:37:09.261Z"
+          }
+        ],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000006",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          },
+          {
+            "eventId": "ROLE6-INSP-PASS-V11",
+            "fromStatus": "WAIT_INSPECTION",
+            "toStatus": "APPROVED",
+            "reason": "INSPECTION_PASS"
+          },
+          {
+            "eventId": "REFUND-START-RET-000006-3",
+            "fromStatus": "APPROVED",
+            "toStatus": "REFUNDING",
+            "reason": "REFUND_INSTRUCTION_STARTED"
+          },
+          {
+            "eventId": "REFUND-SUCCESS-RET-000006-PR-000005-RET-000006",
+            "fromStatus": "REFUNDING",
+            "toStatus": "REFUNDED",
+            "reason": "REFUND_CONFIRMED"
+          }
+        ]
+      },
+      "paidOrderUnchanged": {
+        "returnId": "RET-000002",
+        "status": "REFUNDED",
+        "version": 5,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": true,
+        "providerRef": "PR-000001-RET-000002",
+        "refundInstruction": {
+          "state": "SUCCESS",
+          "providerRef": "PR-000001-RET-000002",
+          "amountFen": 12900,
+          "attempts": 1
+        },
+        "calls": {
+          "refund": 1,
+          "lookup": 0
+        },
+        "successCount": 1,
+        "providerLedger": [
+          {
+            "seq": 1,
+            "state": "SUCCESS",
+            "providerRef": "PR-000001-RET-000002",
+            "amountFen": 12900,
+            "at": "2026-12-20T04:37:09.261Z"
+          }
+        ],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000002",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          },
+          {
+            "eventId": "SEED-INSP-PASS-RET-000002",
+            "fromStatus": "WAIT_INSPECTION",
+            "toStatus": "APPROVED",
+            "reason": "INSPECTION_PASS"
+          },
+          {
+            "eventId": "REFUND-START-RET-000002-3",
+            "fromStatus": "APPROVED",
+            "toStatus": "REFUNDING",
+            "reason": "REFUND_INSTRUCTION_STARTED"
+          },
+          {
+            "eventId": "REFUND-SUCCESS-RET-000002-PR-000001-RET-000002",
+            "fromStatus": "REFUNDING",
+            "toStatus": "REFUNDED",
+            "reason": "REFUND_CONFIRMED"
+          }
+        ]
+      },
+      "waitOrderUnchanged": {
+        "returnId": "RET-000001",
+        "status": "WAIT_INSPECTION",
+        "version": 2,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": false,
+        "providerRef": null,
+        "refundInstruction": null,
+        "calls": {
+          "refund": 0,
+          "lookup": 0
+        },
+        "successCount": 0,
+        "providerLedger": [],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000001",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          }
+        ]
+      }
+    },
+    "resume": {
+      "workerConfig": {
+        "autoEligibility": true,
+        "autoRefund": true
+      }
+    },
+    "v10Reject200hAfterRollback": {
+      "nowIso": "2026-12-28T12:37:09.261Z",
+      "orderLineId": "OL-BUYER2-001",
+      "elapsedHours": 200,
+      "returnId": "RET-000008",
+      "result": {
+        "returnId": "RET-000008",
+        "status": "REJECTED",
+        "version": 2,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "OUT_OF_WINDOW",
+        "refundConfirmed": false,
+        "providerRef": null,
+        "refundInstruction": null,
+        "calls": {
+          "refund": 0,
+          "lookup": 0
+        },
+        "successCount": 0,
+        "providerLedger": [],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000008",
+            "fromStatus": "CHECKING",
+            "toStatus": "REJECTED",
+            "reason": "OUT_OF_WINDOW"
+          }
+        ]
+      }
+    }
+  },
+  "rollbackDrill": {
+    "paused": true,
+    "blocked": true,
+    "preserved": true,
+    "verifiedBeforeResume": true,
+    "resumed": true,
+    "before": "REQUESTED",
+    "after": "SUCCESS",
+    "receipt": "PR-000001-A",
+    "refunds": 1,
+    "lookups": 2
+  },
+  "restart": {
+    "dataFile": "F:\\work\\Software Engineering\\se-workflow-classroom-main\\se-workflow-classroom-main\\docs\\ret001-6号\\evidence\\role6-state.json",
+    "persistedPolicyHistory": 2,
+    "policyAfterRestart": {
+      "activeVersion": "1.0.0",
+      "returnWindowHours": 168
+    },
+    "ordersAfterRestart": {
+      "waitOrder": {
+        "returnId": "RET-000001",
+        "status": "WAIT_INSPECTION",
+        "version": 2,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": false,
+        "providerRef": null,
+        "refundInstruction": null,
+        "calls": {
+          "refund": 0,
+          "lookup": 0
+        },
+        "successCount": 0,
+        "providerLedger": [],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000001",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          }
+        ]
+      },
+      "paidOrder": {
+        "returnId": "RET-000002",
+        "status": "REFUNDED",
+        "version": 5,
+        "policyVersion": "1.0.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": true,
+        "providerRef": "PR-000001-RET-000002",
+        "refundInstruction": {
+          "state": "SUCCESS",
+          "providerRef": "PR-000001-RET-000002",
+          "amountFen": 12900,
+          "attempts": 1
+        },
+        "calls": {
+          "refund": 1,
+          "lookup": 0
+        },
+        "successCount": 1,
+        "providerLedger": [
+          {
+            "seq": 1,
+            "state": "SUCCESS",
+            "providerRef": "PR-000001-RET-000002",
+            "amountFen": 12900,
+            "at": "2026-12-20T04:37:09.261Z"
+          }
+        ],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000002",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          },
+          {
+            "eventId": "SEED-INSP-PASS-RET-000002",
+            "fromStatus": "WAIT_INSPECTION",
+            "toStatus": "APPROVED",
+            "reason": "INSPECTION_PASS"
+          },
+          {
+            "eventId": "REFUND-START-RET-000002-3",
+            "fromStatus": "APPROVED",
+            "toStatus": "REFUNDING",
+            "reason": "REFUND_INSTRUCTION_STARTED"
+          },
+          {
+            "eventId": "REFUND-SUCCESS-RET-000002-PR-000001-RET-000002",
+            "fromStatus": "REFUNDING",
+            "toStatus": "REFUNDED",
+            "reason": "REFUND_CONFIRMED"
+          }
+        ]
+      },
+      "v11RefundedOrder": {
+        "returnId": "RET-000006",
+        "status": "REFUNDED",
+        "version": 5,
+        "policyVersion": "1.1.0",
+        "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+        "eligibilityReasonCode": "ELIGIBLE",
+        "refundConfirmed": true,
+        "providerRef": "PR-000005-RET-000006",
+        "refundInstruction": {
+          "state": "SUCCESS",
+          "providerRef": "PR-000005-RET-000006",
+          "amountFen": 12900,
+          "attempts": 1
+        },
+        "calls": {
+          "refund": 1,
+          "lookup": 0
+        },
+        "successCount": 1,
+        "providerLedger": [
+          {
+            "seq": 5,
+            "state": "SUCCESS",
+            "providerRef": "PR-000005-RET-000006",
+            "amountFen": 12900,
+            "at": "2026-12-27T12:37:09.261Z"
+          }
+        ],
+        "audits": [
+          {
+            "eventId": "ELIG-RET-000006",
+            "fromStatus": "CHECKING",
+            "toStatus": "WAIT_INSPECTION",
+            "reason": "ELIGIBLE"
+          },
+          {
+            "eventId": "ROLE6-INSP-PASS-V11",
+            "fromStatus": "WAIT_INSPECTION",
+            "toStatus": "APPROVED",
+            "reason": "INSPECTION_PASS"
+          },
+          {
+            "eventId": "REFUND-START-RET-000006-3",
+            "fromStatus": "APPROVED",
+            "toStatus": "REFUNDING",
+            "reason": "REFUND_INSTRUCTION_STARTED"
+          },
+          {
+            "eventId": "REFUND-SUCCESS-RET-000006-PR-000005-RET-000006",
+            "fromStatus": "REFUNDING",
+            "toStatus": "REFUNDED",
+            "reason": "REFUND_CONFIRMED"
+          }
+        ]
+      }
+    },
+    "noOrdersLost": true,
+    "noDuplicateRefund": true
+  },
+  "verdict": "PASS",
+  "screenshotsManifest": [
+    {
+      "file": "01-baseline-v1.0-demo-console.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000001 只读追踪）"
+    },
+    {
+      "file": "02-baseline-buyer-progress-paid.png",
+      "description": "买家进度页 RET-000002"
+    },
+    {
+      "file": "03-switch-v1.1-old-order-unchanged.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000001 只读追踪）"
+    },
+    {
+      "file": "04-switch-v1.1-new-200h-allowed.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000006 只读追踪）"
+    },
+    {
+      "file": "05-switch-v1.1-240h-boundary-rejected.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000007 只读追踪）"
+    },
+    {
+      "file": "06-rollback-v1.0-refunded-old-order.png",
+      "description": "DEMO-ADMIN 演示控制台（含策略版本与 RET-000006 只读追踪）"
+    },
+    {
+      "file": "07-rollback-buyer-progress-old-refunded.png",
+      "description": "买家进度页 RET-000006"
+    }
+  ]
+}

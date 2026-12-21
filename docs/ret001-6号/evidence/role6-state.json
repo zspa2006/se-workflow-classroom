@@ -1,0 +1,943 @@
+{
+  "schemaVersion": 1,
+  "savedAt": "2026-12-20T04:40:06.514Z",
+  "clock": {
+    "initialMs": 1798461429261,
+    "currentMs": 1798461429261
+  },
+  "seq": 8,
+  "orderLines": [
+    {
+      "orderLineId": "OL-SEED-WAIT",
+      "orderId": "ORD-SEED-001",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "种子待验货商品"
+    },
+    {
+      "orderLineId": "OL-SEED-PAID",
+      "orderId": "ORD-SEED-002",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "种子已退款商品"
+    },
+    {
+      "orderLineId": "OL-SEED-REVIEW",
+      "orderId": "ORD-SEED-003",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "种子待复核商品"
+    },
+    {
+      "orderLineId": "OL-SEED-RECON",
+      "orderId": "ORD-SEED-004",
+      "buyerId": "BUYER-1",
+      "amountFen": 5600,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "种子待对账商品"
+    },
+    {
+      "orderLineId": "OL-DEMO-12900",
+      "orderId": "ORD-DEMO-001",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "演示订单 · 正常退款 ¥129.00"
+    },
+    {
+      "orderLineId": "OL-DEMO-TIMEOUT",
+      "orderId": "ORD-DEMO-002",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "演示订单 · 超时转人工 ¥129.00"
+    },
+    {
+      "orderLineId": "OL-DEMO-LOSE-RESP",
+      "orderId": "ORD-DEMO-003",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "演示订单 · 丢响应恢复 ¥129.00"
+    },
+    {
+      "orderLineId": "OL-DEMO-LATE-CONFIRM",
+      "orderId": "ORD-DEMO-004",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "演示订单 · 迟到确认对账 ¥129.00"
+    },
+    {
+      "orderLineId": "OL-BUYER2-001",
+      "orderId": "ORD-B2-001",
+      "buyerId": "BUYER-2",
+      "amountFen": 8800,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "买家2订单 · 隔离测试 ¥88.00"
+    },
+    {
+      "orderLineId": "OL-EDGE-EXPIRED",
+      "orderId": "ORD-EDGE-001",
+      "buyerId": "BUYER-1",
+      "amountFen": 9900,
+      "signedAt": "2026-12-13T03:37:09.261Z",
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "边界订单 · 已签收169小时（超窗）"
+    },
+    {
+      "orderLineId": "OL-EDGE-UNSIGNED",
+      "orderId": "ORD-EDGE-002",
+      "buyerId": "BUYER-1",
+      "amountFen": 9900,
+      "signedAt": null,
+      "returnable": true,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "边界订单 · 未签收"
+    },
+    {
+      "orderLineId": "OL-EDGE-NORETURN",
+      "orderId": "ORD-EDGE-003",
+      "buyerId": "BUYER-1",
+      "amountFen": 9900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": false,
+      "snapshotAt": "2026-12-20T04:37:09.261Z",
+      "label": "边界订单 · 不可退商品"
+    }
+  ],
+  "returns": [
+    {
+      "returnId": "RET-000001",
+      "orderLineId": "OL-SEED-WAIT",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-20T04:37:09.261Z",
+      "reasonCode": "NO_LONGER_NEEDED",
+      "status": "WAIT_INSPECTION",
+      "version": 2,
+      "policyVersion": "1.0.0",
+      "updatedAt": "2026-12-20T04:37:09.261Z",
+      "eligible": true,
+      "eligibilityReasonCode": "ELIGIBLE",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityEvaluatedAt": "2026-12-20T04:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000001",
+      "nextAction": "WAIT_INSPECTION",
+      "inspectionStartedAt": "2026-12-20T04:37:09.261Z"
+    },
+    {
+      "returnId": "RET-000002",
+      "orderLineId": "OL-SEED-PAID",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-20T04:37:09.261Z",
+      "reasonCode": "QUALITY_ISSUE",
+      "status": "REFUNDED",
+      "version": 5,
+      "policyVersion": "1.0.0",
+      "updatedAt": "2026-12-20T04:37:09.261Z",
+      "eligible": true,
+      "eligibilityReasonCode": "ELIGIBLE",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityEvaluatedAt": "2026-12-20T04:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000002",
+      "nextAction": "DONE",
+      "inspectionStartedAt": "2026-12-20T04:37:09.261Z",
+      "inspectionResult": "PASS",
+      "inspectionEventId": "SEED-INSP-PASS-RET-000002",
+      "providerRef": "PR-000001-RET-000002",
+      "refundConfirmed": true
+    },
+    {
+      "returnId": "RET-000003",
+      "orderLineId": "OL-SEED-REVIEW",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-20T04:37:09.261Z",
+      "reasonCode": "DAMAGED",
+      "status": "REVIEW",
+      "version": 3,
+      "policyVersion": "1.0.0",
+      "updatedAt": "2026-12-20T04:37:09.261Z",
+      "eligible": true,
+      "eligibilityReasonCode": "ELIGIBLE",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityEvaluatedAt": "2026-12-20T04:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000003",
+      "nextAction": "CONTACT_SUPPORT",
+      "inspectionStartedAt": "2026-12-20T04:37:09.261Z",
+      "inspectionResult": "FAIL",
+      "inspectionEventId": "SEED-INSP-FAIL-RET-000003"
+    },
+    {
+      "returnId": "RET-000004",
+      "orderLineId": "OL-SEED-RECON",
+      "buyerId": "BUYER-1",
+      "amountFen": 5600,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-20T04:37:09.261Z",
+      "reasonCode": "WRONG_ITEM",
+      "status": "RECONCILE",
+      "version": 5,
+      "policyVersion": "1.0.0",
+      "updatedAt": "2026-12-20T04:37:09.261Z",
+      "eligible": true,
+      "eligibilityReasonCode": "ELIGIBLE",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityEvaluatedAt": "2026-12-20T04:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000004",
+      "nextAction": "CONTACT_SUPPORT",
+      "inspectionStartedAt": "2026-12-20T04:37:09.261Z",
+      "inspectionResult": "PASS",
+      "inspectionEventId": "SEED-INSP-PASS-RET-000004",
+      "manualReason": "TEMP_UNACCEPTED_EXHAUSTED"
+    },
+    {
+      "returnId": "RET-000005",
+      "orderLineId": "OL-DEMO-TIMEOUT",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-27T12:37:09.261Z",
+      "reasonCode": "NO_LONGER_NEEDED",
+      "status": "REJECTED",
+      "version": 2,
+      "policyVersion": "1.0.0",
+      "updatedAt": "2026-12-27T12:37:09.261Z",
+      "eligible": false,
+      "eligibilityReasonCode": "OUT_OF_WINDOW",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityEvaluatedAt": "2026-12-27T12:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000005",
+      "nextAction": "REJECTED"
+    },
+    {
+      "returnId": "RET-000006",
+      "orderLineId": "OL-DEMO-LOSE-RESP",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-27T12:37:09.261Z",
+      "reasonCode": "NO_LONGER_NEEDED",
+      "status": "REFUNDED",
+      "version": 5,
+      "policyVersion": "1.1.0",
+      "updatedAt": "2026-12-27T12:37:09.261Z",
+      "eligible": true,
+      "eligibilityReasonCode": "ELIGIBLE",
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "eligibilityEvaluatedAt": "2026-12-27T12:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000006",
+      "nextAction": "DONE",
+      "inspectionStartedAt": "2026-12-27T12:37:09.261Z",
+      "inspectionResult": "PASS",
+      "inspectionEventId": "ROLE6-INSP-PASS-V11",
+      "providerRef": "PR-000005-RET-000006",
+      "refundConfirmed": true
+    },
+    {
+      "returnId": "RET-000007",
+      "orderLineId": "OL-DEMO-LATE-CONFIRM",
+      "buyerId": "BUYER-1",
+      "amountFen": 12900,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-29T04:37:09.262Z",
+      "reasonCode": "NO_LONGER_NEEDED",
+      "status": "REJECTED",
+      "version": 2,
+      "policyVersion": "1.1.0",
+      "updatedAt": "2026-12-29T04:37:09.262Z",
+      "eligible": false,
+      "eligibilityReasonCode": "OUT_OF_WINDOW",
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "eligibilityEvaluatedAt": "2026-12-29T04:37:09.262Z",
+      "eligibilityEventId": "ELIG-RET-000007",
+      "nextAction": "REJECTED"
+    },
+    {
+      "returnId": "RET-000008",
+      "orderLineId": "OL-BUYER2-001",
+      "buyerId": "BUYER-2",
+      "amountFen": 8800,
+      "signedAt": "2026-12-19T04:37:09.261Z",
+      "returnable": true,
+      "submittedAt": "2026-12-28T12:37:09.261Z",
+      "reasonCode": "NO_LONGER_NEEDED",
+      "status": "REJECTED",
+      "version": 2,
+      "policyVersion": "1.0.0",
+      "updatedAt": "2026-12-28T12:37:09.261Z",
+      "eligible": false,
+      "eligibilityReasonCode": "OUT_OF_WINDOW",
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0",
+      "eligibilityEvaluatedAt": "2026-12-28T12:37:09.261Z",
+      "eligibilityEventId": "ELIG-RET-000008",
+      "nextAction": "REJECTED"
+    }
+  ],
+  "idempotency": [
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|SEED-KEY-WAIT",
+      "fingerprint": "{\"orderLineId\":\"OL-SEED-WAIT\",\"reasonCode\":\"NO_LONGER_NEEDED\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-SEED-WAIT",
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "returnId": "RET-000001"
+    },
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|SEED-KEY-PAID",
+      "fingerprint": "{\"orderLineId\":\"OL-SEED-PAID\",\"reasonCode\":\"QUALITY_ISSUE\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-SEED-PAID",
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "returnId": "RET-000002"
+    },
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|SEED-KEY-REVIEW",
+      "fingerprint": "{\"orderLineId\":\"OL-SEED-REVIEW\",\"reasonCode\":\"DAMAGED\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-SEED-REVIEW",
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "returnId": "RET-000003"
+    },
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|SEED-KEY-RECON",
+      "fingerprint": "{\"orderLineId\":\"OL-SEED-RECON\",\"reasonCode\":\"WRONG_ITEM\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-SEED-RECON",
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "returnId": "RET-000004"
+    },
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|ROLE6-V10-200H",
+      "fingerprint": "{\"orderLineId\":\"OL-DEMO-TIMEOUT\",\"reasonCode\":\"NO_LONGER_NEEDED\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-DEMO-TIMEOUT",
+      "createdAt": "2026-12-27T12:37:09.261Z",
+      "returnId": "RET-000005"
+    },
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|ROLE6-V11-200H",
+      "fingerprint": "{\"orderLineId\":\"OL-DEMO-LOSE-RESP\",\"reasonCode\":\"NO_LONGER_NEEDED\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-DEMO-LOSE-RESP",
+      "createdAt": "2026-12-27T12:37:09.261Z",
+      "returnId": "RET-000006"
+    },
+    {
+      "scopeKey": "BUYER-1|POST /v1/returns|ROLE6-V11-240H-1MS",
+      "fingerprint": "{\"orderLineId\":\"OL-DEMO-LATE-CONFIRM\",\"reasonCode\":\"NO_LONGER_NEEDED\"}",
+      "buyerId": "BUYER-1",
+      "orderLineId": "OL-DEMO-LATE-CONFIRM",
+      "createdAt": "2026-12-29T04:37:09.262Z",
+      "returnId": "RET-000007"
+    },
+    {
+      "scopeKey": "BUYER-2|POST /v1/returns|ROLE6-ROLLBACK-200H",
+      "fingerprint": "{\"orderLineId\":\"OL-BUYER2-001\",\"reasonCode\":\"NO_LONGER_NEEDED\"}",
+      "buyerId": "BUYER-2",
+      "orderLineId": "OL-BUYER2-001",
+      "createdAt": "2026-12-28T12:37:09.261Z",
+      "returnId": "RET-000008"
+    }
+  ],
+  "events": [
+    {
+      "eventId": "EVT-000001-0",
+      "returnId": "RET-000001",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-SEED-WAIT",
+        "reasonCode": "NO_LONGER_NEEDED"
+      },
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-20T04:37:09.261Z"
+    },
+    {
+      "eventId": "EVT-000002-0",
+      "returnId": "RET-000002",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-SEED-PAID",
+        "reasonCode": "QUALITY_ISSUE"
+      },
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-20T04:37:09.261Z"
+    },
+    {
+      "eventId": "EVT-000003-0",
+      "returnId": "RET-000003",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-SEED-REVIEW",
+        "reasonCode": "DAMAGED"
+      },
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-20T04:37:09.261Z"
+    },
+    {
+      "eventId": "EVT-000004-0",
+      "returnId": "RET-000004",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-SEED-RECON",
+        "reasonCode": "WRONG_ITEM"
+      },
+      "createdAt": "2026-12-20T04:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-20T04:37:09.261Z"
+    },
+    {
+      "eventId": "EVT-000005-0",
+      "returnId": "RET-000005",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-DEMO-TIMEOUT",
+        "reasonCode": "NO_LONGER_NEEDED"
+      },
+      "createdAt": "2026-12-27T12:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-27T12:37:09.261Z"
+    },
+    {
+      "eventId": "EVT-000006-0",
+      "returnId": "RET-000006",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-DEMO-LOSE-RESP",
+        "reasonCode": "NO_LONGER_NEEDED"
+      },
+      "createdAt": "2026-12-27T12:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-27T12:37:09.261Z"
+    },
+    {
+      "eventId": "EVT-000007-0",
+      "returnId": "RET-000007",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-DEMO-LATE-CONFIRM",
+        "reasonCode": "NO_LONGER_NEEDED"
+      },
+      "createdAt": "2026-12-29T04:37:09.262Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-29T04:37:09.262Z"
+    },
+    {
+      "eventId": "EVT-000008-0",
+      "returnId": "RET-000008",
+      "eventType": "RETURN_ELIGIBILITY_CHECK_REQUESTED",
+      "routeScope": "POST /v1/returns",
+      "params": {
+        "orderLineId": "OL-BUYER2-001",
+        "reasonCode": "NO_LONGER_NEEDED"
+      },
+      "createdAt": "2026-12-28T12:37:09.261Z",
+      "attempts": 0,
+      "delivered": true,
+      "deliveredAt": "2026-12-28T12:37:09.261Z"
+    }
+  ],
+  "audits": {
+    "RET-000001": [
+      {
+        "eventId": "ELIG-RET-000001",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "WAIT_INSPECTION",
+        "reason": "ELIGIBLE",
+        "requestId": "ELIG-RET-000001",
+        "evidenceRef": "eligibility:RET-000001",
+        "returnId": "RET-000001"
+      }
+    ],
+    "RET-000002": [
+      {
+        "eventId": "ELIG-RET-000002",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "WAIT_INSPECTION",
+        "reason": "ELIGIBLE",
+        "requestId": "ELIG-RET-000002",
+        "evidenceRef": "eligibility:RET-000002",
+        "returnId": "RET-000002"
+      },
+      {
+        "eventId": "SEED-INSP-PASS-RET-000002",
+        "operatorId": "WH-1",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "WAIT_INSPECTION",
+        "toStatus": "APPROVED",
+        "reason": "INSPECTION_PASS",
+        "requestId": "SEED-INSP-PASS-RET-000002",
+        "evidenceRef": "inspection:SEED-INSP-PASS-RET-000002",
+        "returnId": "RET-000002"
+      },
+      {
+        "eventId": "REFUND-START-RET-000002-3",
+        "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "APPROVED",
+        "toStatus": "REFUNDING",
+        "reason": "REFUND_INSTRUCTION_STARTED",
+        "requestId": "REFUND-RET-000002",
+        "evidenceRef": null,
+        "returnId": "RET-000002"
+      },
+      {
+        "eventId": "REFUND-SUCCESS-RET-000002-PR-000001-RET-000002",
+        "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "REFUNDING",
+        "toStatus": "REFUNDED",
+        "reason": "REFUND_CONFIRMED",
+        "requestId": "REFUND-RET-000002",
+        "evidenceRef": "provider:PR-000001-RET-000002",
+        "returnId": "RET-000002"
+      }
+    ],
+    "RET-000003": [
+      {
+        "eventId": "ELIG-RET-000003",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "WAIT_INSPECTION",
+        "reason": "ELIGIBLE",
+        "requestId": "ELIG-RET-000003",
+        "evidenceRef": "eligibility:RET-000003",
+        "returnId": "RET-000003"
+      },
+      {
+        "eventId": "SEED-INSP-FAIL-RET-000003",
+        "operatorId": "WH-1",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "WAIT_INSPECTION",
+        "toStatus": "REVIEW",
+        "reason": "INSPECTION_FAIL",
+        "requestId": "SEED-INSP-FAIL-RET-000003",
+        "evidenceRef": "inspection:SEED-INSP-FAIL-RET-000003",
+        "returnId": "RET-000003"
+      }
+    ],
+    "RET-000004": [
+      {
+        "eventId": "ELIG-RET-000004",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "WAIT_INSPECTION",
+        "reason": "ELIGIBLE",
+        "requestId": "ELIG-RET-000004",
+        "evidenceRef": "eligibility:RET-000004",
+        "returnId": "RET-000004"
+      },
+      {
+        "eventId": "SEED-INSP-PASS-RET-000004",
+        "operatorId": "WH-1",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "WAIT_INSPECTION",
+        "toStatus": "APPROVED",
+        "reason": "INSPECTION_PASS",
+        "requestId": "SEED-INSP-PASS-RET-000004",
+        "evidenceRef": "inspection:SEED-INSP-PASS-RET-000004",
+        "returnId": "RET-000004"
+      },
+      {
+        "eventId": "REFUND-START-RET-000004-3",
+        "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "APPROVED",
+        "toStatus": "REFUNDING",
+        "reason": "REFUND_INSTRUCTION_STARTED",
+        "requestId": "REFUND-RET-000004",
+        "evidenceRef": null,
+        "returnId": "RET-000004"
+      },
+      {
+        "eventId": "REFUND-RECONCILE-RET-000004-11",
+        "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+        "businessAt": "2026-12-20T04:37:09.261Z",
+        "fromStatus": "REFUNDING",
+        "toStatus": "RECONCILE",
+        "reason": "TEMP_UNACCEPTED_EXHAUSTED",
+        "requestId": "REFUND-RET-000004",
+        "evidenceRef": "manual:TEMP_UNACCEPTED_EXHAUSTED",
+        "returnId": "RET-000004"
+      }
+    ],
+    "RET-000005": [
+      {
+        "eventId": "ELIG-RET-000005",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-27T12:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "REJECTED",
+        "reason": "OUT_OF_WINDOW",
+        "requestId": "ELIG-RET-000005",
+        "evidenceRef": "eligibility:RET-000005",
+        "returnId": "RET-000005"
+      }
+    ],
+    "RET-000006": [
+      {
+        "eventId": "ELIG-RET-000006",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-27T12:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "WAIT_INSPECTION",
+        "reason": "ELIGIBLE",
+        "requestId": "ELIG-RET-000006",
+        "evidenceRef": "eligibility:RET-000006",
+        "returnId": "RET-000006"
+      },
+      {
+        "eventId": "ROLE6-INSP-PASS-V11",
+        "operatorId": "WH-1",
+        "businessAt": "2026-12-27T12:37:09.261Z",
+        "fromStatus": "WAIT_INSPECTION",
+        "toStatus": "APPROVED",
+        "reason": "INSPECTION_PASS",
+        "requestId": "ROLE6-INSP-PASS-V11",
+        "evidenceRef": "inspection:ROLE6-INSP-PASS-V11",
+        "returnId": "RET-000006"
+      },
+      {
+        "eventId": "REFUND-START-RET-000006-3",
+        "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+        "businessAt": "2026-12-27T12:37:09.261Z",
+        "fromStatus": "APPROVED",
+        "toStatus": "REFUNDING",
+        "reason": "REFUND_INSTRUCTION_STARTED",
+        "requestId": "REFUND-RET-000006",
+        "evidenceRef": null,
+        "returnId": "RET-000006"
+      },
+      {
+        "eventId": "REFUND-SUCCESS-RET-000006-PR-000005-RET-000006",
+        "operatorId": "SYSTEM_REFUND_ORCHESTRATOR",
+        "businessAt": "2026-12-27T12:37:09.261Z",
+        "fromStatus": "REFUNDING",
+        "toStatus": "REFUNDED",
+        "reason": "REFUND_CONFIRMED",
+        "requestId": "REFUND-RET-000006",
+        "evidenceRef": "provider:PR-000005-RET-000006",
+        "returnId": "RET-000006"
+      }
+    ],
+    "RET-000007": [
+      {
+        "eventId": "ELIG-RET-000007",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-29T04:37:09.262Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "REJECTED",
+        "reason": "OUT_OF_WINDOW",
+        "requestId": "ELIG-RET-000007",
+        "evidenceRef": "eligibility:RET-000007",
+        "returnId": "RET-000007"
+      }
+    ],
+    "RET-000008": [
+      {
+        "eventId": "ELIG-RET-000008",
+        "operatorId": "SYSTEM_ELIGIBILITY",
+        "businessAt": "2026-12-28T12:37:09.261Z",
+        "fromStatus": "CHECKING",
+        "toStatus": "REJECTED",
+        "reason": "OUT_OF_WINDOW",
+        "requestId": "ELIG-RET-000008",
+        "evidenceRef": "eligibility:RET-000008",
+        "returnId": "RET-000008"
+      }
+    ]
+  },
+  "auditEventIds": {
+    "RET-000001": [
+      [
+        "ELIG-RET-000001",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000002": [
+      [
+        "ELIG-RET-000002",
+        {
+          "lateEvent": false
+        }
+      ],
+      [
+        "SEED-INSP-PASS-RET-000002",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000003": [
+      [
+        "ELIG-RET-000003",
+        {
+          "lateEvent": false
+        }
+      ],
+      [
+        "SEED-INSP-FAIL-RET-000003",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000004": [
+      [
+        "ELIG-RET-000004",
+        {
+          "lateEvent": false
+        }
+      ],
+      [
+        "SEED-INSP-PASS-RET-000004",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000005": [
+      [
+        "ELIG-RET-000005",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000006": [
+      [
+        "ELIG-RET-000006",
+        {
+          "lateEvent": false
+        }
+      ],
+      [
+        "ROLE6-INSP-PASS-V11",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000007": [
+      [
+        "ELIG-RET-000007",
+        {
+          "lateEvent": false
+        }
+      ]
+    ],
+    "RET-000008": [
+      [
+        "ELIG-RET-000008",
+        {
+          "lateEvent": false
+        }
+      ]
+    ]
+  },
+  "conflicts": [],
+  "refunds": [
+    {
+      "returnId": "RET-000002",
+      "amountFen": 12900,
+      "state": "SUCCESS",
+      "providerRef": "PR-000001-RET-000002",
+      "attempts": 1,
+      "tempUnacceptedCount": 0,
+      "updatedAt": "2026-12-20T04:37:09.261Z",
+      "evidenceRef": "provider:PR-000001-RET-000002",
+      "manualReason": null,
+      "version": 6
+    },
+    {
+      "returnId": "RET-000004",
+      "amountFen": 5600,
+      "state": "MANUAL",
+      "providerRef": null,
+      "attempts": 3,
+      "tempUnacceptedCount": 3,
+      "updatedAt": "2026-12-20T04:37:09.261Z",
+      "evidenceRef": null,
+      "manualReason": "TEMP_UNACCEPTED_EXHAUSTED",
+      "version": 11
+    },
+    {
+      "returnId": "RET-000006",
+      "amountFen": 12900,
+      "state": "SUCCESS",
+      "providerRef": "PR-000005-RET-000006",
+      "attempts": 1,
+      "tempUnacceptedCount": 0,
+      "updatedAt": "2026-12-27T12:37:09.261Z",
+      "evidenceRef": "provider:PR-000005-RET-000006",
+      "manualReason": null,
+      "version": 6
+    }
+  ],
+  "provider": {
+    "seq": 5,
+    "calls": {
+      "refund": 5,
+      "lookup": 0
+    },
+    "defaultState": "SUCCESS",
+    "submitted": {
+      "RET-000002": [
+        {
+          "seq": 1,
+          "state": "SUCCESS",
+          "providerRef": "PR-000001-RET-000002",
+          "amountFen": 12900,
+          "at": "2026-12-20T04:37:09.261Z"
+        }
+      ],
+      "RET-000004": [
+        {
+          "seq": 2,
+          "state": "TEMP_UNACCEPTED",
+          "providerRef": null,
+          "amountFen": 5600,
+          "at": "2026-12-20T04:37:09.261Z"
+        },
+        {
+          "seq": 3,
+          "state": "TEMP_UNACCEPTED",
+          "providerRef": null,
+          "amountFen": 5600,
+          "at": "2026-12-20T04:37:09.261Z"
+        },
+        {
+          "seq": 4,
+          "state": "TEMP_UNACCEPTED",
+          "providerRef": null,
+          "amountFen": 5600,
+          "at": "2026-12-20T04:37:09.261Z"
+        }
+      ],
+      "RET-000006": [
+        {
+          "seq": 5,
+          "state": "SUCCESS",
+          "providerRef": "PR-000005-RET-000006",
+          "amountFen": 12900,
+          "at": "2026-12-27T12:37:09.261Z"
+        }
+      ]
+    },
+    "callsByReturn": {
+      "RET-000002": {
+        "refund": 1,
+        "lookup": 0
+      },
+      "RET-000004": {
+        "refund": 3,
+        "lookup": 0
+      },
+      "RET-000006": {
+        "refund": 1,
+        "lookup": 0
+      }
+    },
+    "script": {}
+  },
+  "aliases": {
+    "SEED-WAIT": "RET-000001",
+    "SEED-PAID": "RET-000002",
+    "SEED-REVIEW": "RET-000003",
+    "SEED-RECON": "RET-000004"
+  },
+  "inspectionMeta": {
+    "RET-000003": {
+      "evidenceRef": "evidence:seed-damage-photo",
+      "inspectionNote": "外包装破损且附件缺失，转客服复核"
+    }
+  },
+  "workerConfig": {
+    "autoEligibility": true,
+    "autoRefund": true
+  },
+  "policy": {
+    "activeVersion": "1.0.0",
+    "history": [
+      {
+        "id": "PLC-001",
+        "action": "switch",
+        "at": "2026-12-27T12:37:09.261Z",
+        "actor": "DEMO-ADMIN",
+        "fromVersion": "1.0.0",
+        "toVersion": "1.1.0",
+        "reason": "依据 2 号批准记录 CR-01/CR2 与 5 号新版结论：仅新申请延长至 240 小时，旧申请沿用受理时策略",
+        "approvalRef": "CR-01 / CR2"
+      },
+      {
+        "id": "PLC-002",
+        "action": "rollback",
+        "at": "2026-12-29T04:37:09.262Z",
+        "actor": "DEMO-ADMIN",
+        "fromVersion": "1.1.0",
+        "toVersion": "1.0.0",
+        "reason": "CR-01 回退：恢复 168 小时基线；已产生的退款不撤销、不重复提交",
+        "approvalRef": "CR-01 / CR2"
+      }
+    ]
+  }
+}

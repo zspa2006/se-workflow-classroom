@@ -1,0 +1,529 @@
+{
+  "generatedAt": "2026-12-20T04:42:37.285Z",
+  "deliverable": "RET-001 6号部署、版本切换、恢复与现场汇报",
+  "runtime": {
+    "node": "v24.19.0",
+    "nodeRequirement": ">=24（支持 --permission，本机 v24.19.0 验证）",
+    "browser": "Microsoft Edge 或 Google Chrome（本机均已安装；可用 VERIFY_BROWSER_PATH 指定）",
+    "platform": "win32 x64"
+  },
+  "source": {
+    "deployBase": "3号本轮交付目录（runId c01655ec-ab17-4962-afb1-10cd06ed5b9b）+ 4号联调交付",
+    "role2Role4Branch": "origin/feat/ret001-role2-router @ 4a7de569efd34d4de93a6f376ff49f0427e813b0",
+    "role4Commit": "8bc224a3ae8f2953a217fe93278cb7178af40007",
+    "role5AcceptanceCommit": "d7034eb16272f2ffbba68d1a0789f1c26e8511e4",
+    "mainAtHandoff": "a3af08be0c98437910511288ab339b8a3c629f61",
+    "role5Report": "acceptance/ret-001-v1.0/交接给6号.md（判定可发布，12/12 AC、P95 9.26ms）",
+    "role2Approval": "docs/ret001-6号/approvals/给6号-审批决定.json（来源 docs/ret001-2号/给6号-审批决定.json @ origin/feat/ret001-role2-router；CR2 批准 v1.0→v1.1，新申请 240h；CR1 驳回保持 168h）",
+    "role4Handoff": "docs/ret001-6号/approvals/4号联调交接与演示.md（来源 docs/ret001-4号/4号联调交接与演示.md @ origin/feat/ret001-role2-router）"
+  },
+  "deployment": {
+    "directory": "deploy/ret-001-v1.0（干净部署目录，单独副本，不改动 3/4/5 号原件）",
+    "workbench": {
+      "entry": "Start.cmd / Start-Auto.cmd（根目录）",
+      "url": "http://127.0.0.1:8766/（Start-Auto.cmd）；Start.cmd 使用默认 8765",
+      "stop": "在运行窗口按 Ctrl+C 或关闭窗口"
+    },
+    "returnApp": {
+      "entry": "Start-Return.cmd（根目录）→ deploy/ret-001-v1.0/Start-App.cmd",
+      "command": "cd deploy/ret-001-v1.0 && npm ci && node start.mjs",
+      "url": "http://127.0.0.1:8799/（RET_PORT 可覆盖，RET_HOST 默认 127.0.0.1）",
+      "stop": "在运行窗口按 Ctrl+C 或关闭窗口",
+      "persistence": "RET_DATA_FILE=<json 路径> 开启原子落盘，重启不丢单",
+      "demoControls": "DEMO_CONTROLS=1 默认开启（仅 DEMO_ADMIN 可调用 /v1/demo/control/*）；0 关闭"
+    }
+  },
+  "policies": {
+    "1.0.0": {
+      "specVersion": "v1.0",
+      "returnWindowHours": 168,
+      "eligibilityPolicyVersion": "RET-ELIG-1.0.0"
+    },
+    "1.1.0": {
+      "specVersion": "v1.1",
+      "returnWindowHours": 240,
+      "eligibilityPolicyVersion": "RET-ELIG-1.1.0",
+      "approvalRef": "CR-01 / CR2"
+    }
+  },
+  "role6ModifiedFiles": [
+    {
+      "path": "src/contracts/policyRegistry.js",
+      "change": "新增：策略版本表（1.0.0→168h、1.1.0→240h）"
+    },
+    {
+      "path": "src/return_eligibility_evaluator.js",
+      "change": "资格判定支持按退货单冻结的 policyVersion 取窗口"
+    },
+    {
+      "path": "src/application/eligibilityCheckConsumer.js",
+      "change": "消费事件时按 record.policyVersion 评估"
+    },
+    {
+      "path": "src/application/returnApplicationService.js",
+      "change": "申请受理时冻结当时生效的 policyVersion"
+    },
+    {
+      "path": "src/api/httpReturnApplicationHandler.js",
+      "change": "创建申请处理器注入当前生效策略版本"
+    },
+    {
+      "path": "src/api/returnView.js",
+      "change": "买家视图返回 policyVersion / eligibilityPolicyVersion"
+    },
+    {
+      "path": "src/server/appServer.js",
+      "change": "策略热切换/回退/在途核对接口、状态与持久化接线"
+    },
+    {
+      "path": "src/server/storePersistence.js",
+      "change": "快照序列化/恢复策略版本与切换历史"
+    },
+    {
+      "path": "src/ui/DemoConsole.jsx",
+      "change": "演示控制台新增策略版本面板（切换/回退/历史）"
+    },
+    {
+      "path": "src/ui/BuyerProgressPage.jsx",
+      "change": "买家进度页显示策略版本"
+    },
+    {
+      "path": "src/ui/httpApi.js",
+      "change": "新增策略查询/切换/回退/在途接口客户端"
+    },
+    {
+      "path": "scripts/role6-policy-demo.mjs",
+      "change": "新增：6 号切换/回退/重启演示与截图脚本"
+    },
+    {
+      "path": "scripts/role6-clean-start.mjs",
+      "change": "新增：干净目录启动验证脚本"
+    },
+    {
+      "path": "scripts/role6-manifest.mjs",
+      "change": "新增：本清单生成脚本"
+    }
+  ],
+  "fileCount": 80,
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 90,
+      "sha256": "b44a490f032d6d10b5cf0488156f5820633360b011ec4f39e7e0026835b09a6f"
+    },
+    {
+      "path": "PROVENANCE.json",
+      "bytes": 34089,
+      "sha256": "7e317d9e029e7c55b5b920341de4d992c010249167d433766e12ea6e7b9b45ab"
+    },
+    {
+      "path": "README-3号交付.md",
+      "bytes": 1390,
+      "sha256": "a54ea614fd7d12cf9e353863ca7ede67cc4bd9a999ca76c905f7f2f072df3c53"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2267,
+      "sha256": "82bfbd951935a304f7ad2caf07f1ff8cd7e076ac2213d7f3a23c0b8099f2e9be"
+    },
+    {
+      "path": "Start-App.cmd",
+      "bytes": 677,
+      "sha256": "14cead7e038e498dc340d5a54cc4c7fcb257bb21b71f9cc97a2799e2054dd6a3"
+    },
+    {
+      "path": "checks/TC3.inspectionDecision.unit.case.js",
+      "bytes": 17428,
+      "sha256": "ec398d059d00128a7ba1ef36873e9251aea3178c28f75e9b10280cc70562d564"
+    },
+    {
+      "path": "checks/inspectionDecision.TC3.case.js",
+      "bytes": 19372,
+      "sha256": "9635d2d1b98edbf5643edd699aefbaa154b77206e839edcf9b470da2775cd663"
+    },
+    {
+      "path": "checks/inspectionDecision.TC3.edge.case.js",
+      "bytes": 23079,
+      "sha256": "3a7f1a4b7c8f3aba6d17d3b6953ce0ae1e45405a72713a6f4bd3318a3aeb6c5f"
+    },
+    {
+      "path": "checks/integration/TC7.applicationEligibilityInspectionDecision.case.mjs",
+      "bytes": 23686,
+      "sha256": "c0145d81468547c1a32c5108f2cae1da09c0eb10a6be7509014a19831fdfa617"
+    },
+    {
+      "path": "checks/integration/consumer-actual.case.mjs",
+      "bytes": 26374,
+      "sha256": "4351d9c7b36bd43d2e0ce15768e88590bab6535e576eef4ae3f83dd898971b49"
+    },
+    {
+      "path": "checks/integration/contracts.case.mjs",
+      "bytes": 8868,
+      "sha256": "109d5c40f2548c551c5280fcf84926c3ca97a2093538286845a3ea89c90bdd3d"
+    },
+    {
+      "path": "checks/integration/handoff.case.mjs",
+      "bytes": 3091,
+      "sha256": "f317dce64a4bb92e2466a340531a6f8f4ae71b5ba47a017fb78db1d909901c63"
+    },
+    {
+      "path": "checks/local-chain.case.js",
+      "bytes": 4366,
+      "sha256": "d914b381da04f05fe5ec5289f82286df0413789ca32c0422d6a627a5ce900540"
+    },
+    {
+      "path": "checks/recovery-extra.case.js",
+      "bytes": 3752,
+      "sha256": "9490b8a58154f9a436f10ff932c04ae7620725645e23c814034c4104c4f17892"
+    },
+    {
+      "path": "checks/refundOrchestrator.AC07.case.js",
+      "bytes": 11723,
+      "sha256": "ddecde6a4af90e7bc7de54b467aab6645dd77e72f18123598dfce0e9eb2fe842"
+    },
+    {
+      "path": "checks/refundOrchestrator.AC08.case.js",
+      "bytes": 11170,
+      "sha256": "b873c0da20f3fbf6f0bca41c379d7a74d8687365fb82a06195e925710f2cbb4c"
+    },
+    {
+      "path": "checks/refundOrchestrator.TC4.case.js",
+      "bytes": 18346,
+      "sha256": "b8b702543ef28c211097d29ffda1936275681c421a563043db11976db822076e"
+    },
+    {
+      "path": "checks/refundOrchestrator.helpers.js",
+      "bytes": 2438,
+      "sha256": "26a8f994fe5dc5bd714e73e551479b9f0f15465f32cef344ed4c67c04ebbcb82"
+    },
+    {
+      "path": "checks/release/acceptance.case.js",
+      "bytes": 3176,
+      "sha256": "f0b56e57aa582df22810b41a3ce20cf442c3aeb9a0de5fa442d666aae141ec89"
+    },
+    {
+      "path": "checks/release/chain.case.js",
+      "bytes": 2431,
+      "sha256": "9961d75cec7de2f15abf7a35a54fef4ccb0bd53e5f0f478c53b32ef188fc09e1"
+    },
+    {
+      "path": "checks/release/evidence.case.js",
+      "bytes": 516,
+      "sha256": "07ffdd11f902e3d7df07f897b5e4a297d360703e9c0eecc05936be1745f044f6"
+    },
+    {
+      "path": "checks/release/gate.case.js",
+      "bytes": 1039,
+      "sha256": "b275fdfdcd1f394c7eaf9a5cc7b6237f395242f801f49c90ee9322f930197d11"
+    },
+    {
+      "path": "checks/replay.case.js",
+      "bytes": 2395,
+      "sha256": "1a4070ddf38cfaa32ad5f535abd64a67ef2dbcb5af84221b665fb54821d71d8c"
+    },
+    {
+      "path": "checks/return_eligibility_evaluator.case.js",
+      "bytes": 8378,
+      "sha256": "82f4c9810eef9d759bb18bbfcf95d31cbee31997e21b09aeb672cd4e253e3830"
+    },
+    {
+      "path": "checks/review-followup.case.js",
+      "bytes": 1591,
+      "sha256": "87738becaf7850a48302f5161e6944bf1877517ecc57121de309e376341a7488"
+    },
+    {
+      "path": "checks/unit/local-repairs.case.js",
+      "bytes": 3074,
+      "sha256": "75522fe2ec54cee3a26aeb8eab870ab43d58242ca306dd90f73c0b74dc2ef800"
+    },
+    {
+      "path": "checks/unit/returnApplication.TC1.case.js",
+      "bytes": 18284,
+      "sha256": "4297621e25f4f0516b396f8646926a70531523ae7ef8526bbfb234b75217255a"
+    },
+    {
+      "path": "checks/unit/roles.case.js",
+      "bytes": 1155,
+      "sha256": "f96b8ee396e085e13b6e57fc85d9bf795f47a3af3877256488d74e622416b5e7"
+    },
+    {
+      "path": "checks/verify-review.case.js",
+      "bytes": 4219,
+      "sha256": "3a624a68f1dc928e7663a2c97c5b9edbbc4b4342e72acc9f0328f4af3bdf3506"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 16577,
+      "sha256": "92715e20f7539eb51b1ab7fba1337e906e80dbae3d988a2d7b4bba142a988414"
+    },
+    {
+      "path": "package.json",
+      "bytes": 475,
+      "sha256": "3e6cc39d948e99c89169082070d84c61d648de183b2e7097891920fb828d7089"
+    },
+    {
+      "path": "review/T14.md",
+      "bytes": 3890,
+      "sha256": "85e7afa57f63aecb0f8f20befcc6a8a1c79ac2ac75f5e007c8c1f0f9d4dc722c"
+    },
+    {
+      "path": "review/T15.md",
+      "bytes": 3588,
+      "sha256": "b06f30983d4b25ba2ab135c80b3da41787aa305a833823bbbd864e82faebfd14"
+    },
+    {
+      "path": "review/T16.md",
+      "bytes": 6368,
+      "sha256": "e166d92599cc51883ba2b073f69a66e4c10af3dc38026c616e56a25e85fd7802"
+    },
+    {
+      "path": "review/T17.md",
+      "bytes": 1482,
+      "sha256": "18b7d07de10765c8289e8e09fc80694a0d02170f7287046b51099c6a30b0b8b7"
+    },
+    {
+      "path": "review/T18.md",
+      "bytes": 1349,
+      "sha256": "c4129579e45c5f11dd1538dc893e0f03cc65d5ef7cc35656ce73a3d6db29acad"
+    },
+    {
+      "path": "review/T19.md",
+      "bytes": 2802,
+      "sha256": "037b9b85b72509ee5c2bc2791afa250b92d76a5ee497b99d3dfe7a277a2fc186"
+    },
+    {
+      "path": "scripts/role4-verify.mjs",
+      "bytes": 51539,
+      "sha256": "3821cb7f16ec8e3ea51b08e8d57eb361509ac891f92d0d0e48d769825456e6c5"
+    },
+    {
+      "path": "scripts/role6-clean-start.mjs",
+      "bytes": 6560,
+      "sha256": "4deeef9e934783584857d8605ec83964d17e08391aaabe95acb56858103cc99e",
+      "role6": "新增：干净目录启动验证脚本"
+    },
+    {
+      "path": "scripts/role6-manifest.mjs",
+      "bytes": 5907,
+      "sha256": "6b51fbfa1d042eb271ca852bb04a256a3f47662969b60acc442ef65c0680ded6",
+      "role6": "新增：本清单生成脚本"
+    },
+    {
+      "path": "scripts/role6-policy-demo.mjs",
+      "bytes": 27907,
+      "sha256": "1b7b01c20014e7449c6d4363cbb1ab2fba36ebd26a630331e456f7e60347bf57",
+      "role6": "新增：6 号切换/回退/重启演示与截图脚本"
+    },
+    {
+      "path": "src/api/httpInspectionDecisionHandler.js",
+      "bytes": 3980,
+      "sha256": "c557354244b7d80f61752d09b41319c9841856be2242994b48d26cfb05570653"
+    },
+    {
+      "path": "src/api/httpReturnApplicationHandler.js",
+      "bytes": 3201,
+      "sha256": "eb8c5b5e942732281c7ed0bd34ce96ac94699b8da73a884cef5f53b2f73c27c6",
+      "role6": "创建申请处理器注入当前生效策略版本"
+    },
+    {
+      "path": "src/api/returnView.js",
+      "bytes": 1039,
+      "sha256": "0b63aae69079b54dacf4b7999e9eea0f896118858428a791820421913aac19ca",
+      "role6": "买家视图返回 policyVersion / eligibilityPolicyVersion"
+    },
+    {
+      "path": "src/application/eligibilityCheckConsumer.js",
+      "bytes": 8745,
+      "sha256": "c154f9d461f382be5d4173f30339bc31488bfb0082dfb7e04b05bba446809a5b",
+      "role6": "消费事件时按 record.policyVersion 评估"
+    },
+    {
+      "path": "src/application/inspectionDecisionService.js",
+      "bytes": 8887,
+      "sha256": "7a9183ead28e0a618e1e04552bfa27378b36aa75e1b64718eb038f1206b61ac0"
+    },
+    {
+      "path": "src/application/refundOrchestrator.js",
+      "bytes": 16671,
+      "sha256": "b730f423a270302f2f314620407fd6bbd24617937c862264b2c2fa24d2399893"
+    },
+    {
+      "path": "src/application/returnApplicationService.js",
+      "bytes": 13030,
+      "sha256": "980ef2b1ac3f15a4b832d998b8476e500f62349d3410ca57ce6c0e01373f2989",
+      "role6": "申请受理时冻结当时生效的 policyVersion"
+    },
+    {
+      "path": "src/contracts/policyRegistry.js",
+      "bytes": 2148,
+      "sha256": "f497d57fbbc1e0bc31388860be2f055d42c8264b07e0543b8002fe3e5b5f1dfa",
+      "role6": "新增：策略版本表（1.0.0→168h、1.1.0→240h）"
+    },
+    {
+      "path": "src/contracts/returnDomainContract.js",
+      "bytes": 18092,
+      "sha256": "82f5a4075486d3ec2a15df5e08e165ab79a2584a9b6ac309951ed0f5e71ed786"
+    },
+    {
+      "path": "src/infrastructure/inMemoryInspectionStore.js",
+      "bytes": 5824,
+      "sha256": "b4c7b7d2bf24baa9886e00d3c56af6163f3b60cb5f28c6f79b35b9fe6619642d"
+    },
+    {
+      "path": "src/infrastructure/inMemoryRefundStore.js",
+      "bytes": 4005,
+      "sha256": "21295274fabca79cd4fdd7c6a320e5e09ccc1dc7a14d401329a418d778001f62"
+    },
+    {
+      "path": "src/infrastructure/inMemoryReturnStore.js",
+      "bytes": 5983,
+      "sha256": "bb8a6c26626eebea91792d9cbbc9b0da9babd3303f0934ec60e43ec962e5feae"
+    },
+    {
+      "path": "src/infrastructure/simulatedPaymentProvider.js",
+      "bytes": 5160,
+      "sha256": "932c7ce63a1d4b1f97dcbd84182a827ecc1c98a166ba4943dfba05ee27b9baa0"
+    },
+    {
+      "path": "src/return_eligibility_evaluator.js",
+      "bytes": 10263,
+      "sha256": "5f665fe5afec1f1178257d7361af88951e4c8507275cf30c530e6102ea4002a2",
+      "role6": "资格判定支持按退货单冻结的 policyVersion 取窗口"
+    },
+    {
+      "path": "src/server/appServer.js",
+      "bytes": 55119,
+      "sha256": "739c52452de16ed8d0402c7ed9baa8b2edaf65212b9ed18c126c2c6d0adb3410",
+      "role6": "策略热切换/回退/在途核对接口、状态与持久化接线"
+    },
+    {
+      "path": "src/server/clock.js",
+      "bytes": 4159,
+      "sha256": "c69104bb392e1fe58bfccaf0277b4f31c75d2b5fc89b91bfb8de827f9c9027d3"
+    },
+    {
+      "path": "src/server/httpAdapter.js",
+      "bytes": 6314,
+      "sha256": "b8fe1fde6506b0095d34da40876c32c52636a611cbcaa15491e226adbd5e9aa4"
+    },
+    {
+      "path": "src/server/seedBuilder.js",
+      "bytes": 6154,
+      "sha256": "2b7c8103d2a23345e6c4f69f63d3e3b663bdf4d7e277a0993557c35698b71d1a"
+    },
+    {
+      "path": "src/server/storePersistence.js",
+      "bytes": 7234,
+      "sha256": "ed00465221b15df21bab961c3512a7289a2f60d6de4008731d59cac3cfb93a3f",
+      "role6": "快照序列化/恢复策略版本与切换历史"
+    },
+    {
+      "path": "src/server/trackedProvider.js",
+      "bytes": 6330,
+      "sha256": "c7ffce5fb76bb550afc0795344cea2487b0bec80623100efdf1794cc2030915c"
+    },
+    {
+      "path": "src/ui/AgentWorkbench.jsx",
+      "bytes": 25440,
+      "sha256": "abe654d3a3f34c875a16c513da9bc012ad1362e59998a1649809661960e35eff"
+    },
+    {
+      "path": "src/ui/BuyerProgressPage.jsx",
+      "bytes": 34191,
+      "sha256": "ced511dd14aa17dcecf010401b55886efdc183083fdd2f78765ef7bb675019ff",
+      "role6": "买家进度页显示策略版本"
+    },
+    {
+      "path": "src/ui/DemoConsole.jsx",
+      "bytes": 26492,
+      "sha256": "80703ef1fe44db6c8cb207d736f707dda31b7930de8012bd5df07a2a63c8c110",
+      "role6": "演示控制台新增策略版本面板（切换/回退/历史）"
+    },
+    {
+      "path": "src/ui/ReconcilerPanel.jsx",
+      "bytes": 16530,
+      "sha256": "127e583ec28e9ed9c5d1d63380959d47b470e9f6009e8a583bae6e878309dfc4"
+    },
+    {
+      "path": "src/ui/format.js",
+      "bytes": 2696,
+      "sha256": "b0c89f4291171533ebad1ae56f82c8abdff314456ad0819de16218a1bdbcfcae"
+    },
+    {
+      "path": "src/ui/httpApi.js",
+      "bytes": 15259,
+      "sha256": "ff87d035934f3e9bd4a591213ac587d0096c2672756dd8a756750c821c5a160a",
+      "role6": "新增策略查询/切换/回退/在途接口客户端"
+    },
+    {
+      "path": "src/ui/mockApi.js",
+      "bytes": 10499,
+      "sha256": "a3f9c4a246c131cde1c3536ed9c22b3f09cdb18a29d8403ebc3f3bf4f8bfef3a"
+    },
+    {
+      "path": "start-page.jsx",
+      "bytes": 18409,
+      "sha256": "727dc0060f38d0bce01a37a520ca6ad33e3617e746710d056f2b3fe4c80a37ba"
+    },
+    {
+      "path": "start.mjs",
+      "bytes": 1612,
+      "sha256": "920260a86023df2b2ea8d0f8d733a8e37bbc45865c88652de4716580db42a05e"
+    },
+    {
+      "path": "verify/TC5.md",
+      "bytes": 868,
+      "sha256": "f9c9d163f803adf210dda4fc1cc6075757d2482701d2bae1bc4825a99b47ed90"
+    },
+    {
+      "path": "verify/load.cjs",
+      "bytes": 2766,
+      "sha256": "056da49c8bfcbcbe2a5add2a4dbe36106ff10b7c4fcc4394d7f29bd0359983b4"
+    },
+    {
+      "path": "verify/page.jsx",
+      "bytes": 1193,
+      "sha256": "839ad92ea69e0d38f0dd6e9b8d36649316de78c8dfe25668546d9dfee411edac"
+    },
+    {
+      "path": "verify/rollback.cjs",
+      "bytes": 3536,
+      "sha256": "4d000dd76addc8cb002953e567fdc095876c7c28413bffd20e941a9f6488bde0"
+    },
+    {
+      "path": "verify/run.cjs",
+      "bytes": 2339,
+      "sha256": "858c77da0be1714b4f76779c4a1d161265c2356c68470ea1b75283dc0055883a"
+    },
+    {
+      "path": "verify/session.cjs",
+      "bytes": 3884,
+      "sha256": "34317776a6dec0e940c3f7c91ab969455d15a8bebf25ba21bc56496601ea78ce"
+    },
+    {
+      "path": "verify/start.cjs",
+      "bytes": 420,
+      "sha256": "40db05f8fa5e3c951839c50c23e91bd04bac97a92ac142eac16fcbc1ada86009"
+    },
+    {
+      "path": "verify/tasks.json",
+      "bytes": 6817,
+      "sha256": "46e4b71f9823d234bb2ba57dac3b50bf964efadf6da31edc19dbb737e441aad7"
+    },
+    {
+      "path": "verify/verify.cjs",
+      "bytes": 7387,
+      "sha256": "13a15092c7314e80a0890b311afbaab00a2e6a8a542b765fce13187809c4c2f7"
+    },
+    {
+      "path": "verify/views.mjs",
+      "bytes": 6846,
+      "sha256": "bcfd0ffb3b091479c7d2e3c4f88523ae5f6c19a11844452805929036039e1dda"
+    }
+  ],
+  "evidence": {
+    "demoJson": "docs/ret001-6号/evidence/role6-evidence.json",
+    "screenshotsDir": "docs/ret001-6号/evidence/（01~07 截图 + 演示回放.gif）",
+    "cleanStart": "docs/ret001-6号/evidence/clean-dir-start.json"
+  }
+}
