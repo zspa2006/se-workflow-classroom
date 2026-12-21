@@ -1,5 +1,6 @@
 import { examples } from './examples.mjs';
 import { createRouterPanel } from './router-panel.mjs';
+import { createAutoPanel } from './auto-panel.mjs';
 import { schedule, taskStage, testLevelLabels } from './workflow.mjs';
 import { validateDesign, validateTaskLinks, validateTestPlan, designMarkdown, designFeedback } from './pipeline.mjs';
 import { createObservability, recordEvent, mergeStructuredEvents, getStructuredEvents, buildSummary,
@@ -275,6 +276,7 @@ const workspacePanels = {
   plan: byId('workspace'),
   discussion: byId('discussion-panel'),
   router: byId('router-panel'),
+  auto: byId('auto-panel'),
 };
 
 function selectWorkspace(name, focus = false) {
@@ -289,6 +291,7 @@ function selectWorkspace(name, focus = false) {
   }
   byId('mast-actions').hidden = name === 'router';
   routerPanel.setOpen(name === 'router');
+  if (name === 'auto') autoPanel.refresh();
   syncPillThumb(wsNav);
   if (name === 'plan') {
     syncPillThumb(tabBar);
@@ -1981,6 +1984,7 @@ for (const id of ['workspace', 'workspace-nav', 'mast-actions', 'flow', 'app-foo
 byId('legend-slot')?.replaceChildren(statusLegend(stateLabels));
 initFloatingInspectorControls();
 const routerPanel = createRouterPanel(byId('router-panel'));
+const autoPanel = createAutoPanel(byId('auto-panel'), { apiBase, getApiKey: () => pageKey || '' });
 if (routerPanel.wasOpen()) selectWorkspace('router');
 renderRailActivity([]);
 syncTabIndicator();
