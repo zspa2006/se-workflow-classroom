@@ -28,16 +28,17 @@ try {
   const [banner] = await once(server.stdout, 'data', { signal: AbortSignal.timeout(10000) });
   const url = banner.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)[0];
 
-  // 1. 验证工作台「全自动交付」UI 交互与零页面错误
+  // 1. 验证主工作台默认载入 RET-001 案例、无多余顶栏标签、一键全自动按钮就绪且零页面错误
   browser = await launchHeadlessBrowser({
     executable: findBrowserExecutable().executable,
     profileDir: join(scratch, 'profile'),
   });
-  await browser.withPage({ url, width: 1440, height: 900, waitForSelector: '#workspace-auto' }, async page => {
-    await page.evaluate('document.querySelector("#workspace-auto").click()');
-    await page.waitFor('!document.querySelector("#auto-panel").hidden');
-    const title = await page.evaluate('document.querySelector("#auto-title").textContent');
-    assert.match(title, /一键全自动交付工作台/);
+  await browser.withPage({ url, width: 1440, height: 900, waitForSelector: '#run' }, async page => {
+    const runText = await page.evaluate('document.querySelector("#run-label").textContent');
+    assert.match(runText, /一键全自动开发与交付/);
+    const specText = await page.evaluate('document.querySelector("#spec").value');
+    assert.match(specText, /RET-001/);
+    assert.equal(await page.evaluate('document.querySelector("#workspace-auto")'), null);
     assert.deepEqual(page.getTelemetry().pageErrors, []);
   });
   await browser.close();
@@ -71,7 +72,7 @@ try {
   const visual = await runBrowserVisualSuite({
     url,
     evidenceDir: join(scratch, 'visual-evidence'),
-    waitForSelector: '#workspace-auto',
+    waitForSelector: '#run',
   });
   assert.equal(visual.viewports.length, 2);
   assert.equal(visual.screenshots.length, 2);

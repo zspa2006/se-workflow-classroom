@@ -54,7 +54,6 @@
           <button id="workspace-plan" type="button" aria-controls="workspace" aria-pressed="true">规格与编排</button>
           <button id="workspace-discussion" type="button" aria-controls="discussion-panel" aria-pressed="false">讨论与共识</button>
           <button id="workspace-router" type="button" aria-controls="router-panel" aria-pressed="false">协调 Router</button>
-          <button id="workspace-auto" type="button" aria-controls="auto-panel" aria-pressed="false">全自动交付</button>
         </nav>
       </div>
       <div class="mast-actions" id="mast-actions" hidden>
@@ -226,72 +225,6 @@
       </div>
     </section>
 
-    <section class="panel auto-panel" id="auto-panel" aria-labelledby="auto-title" hidden>
-      <div class="panel-head">
-        <div>
-          <h2 id="auto-title">一键全自动交付工作台</h2>
-          <p class="panel-sub">一份设计规格、一次启动、零次中途人工干预：自动完成 Wave 0 契约冻结、分层编排、真实编码、独立评审、分级返工、真实验证与干净打包交付。</p>
-        </div>
-        <div class="router-actions">
-          <select id="auto-run-select" class="router-compact-select" aria-label="选择运行记录"></select>
-          <a id="auto-download-btn" class="btn-solid" href="#" download hidden>下载最终交付包 (.zip)</a>
-        </div>
-      </div>
-      <div class="auto-controls">
-        <div class="field-head">
-          <label for="auto-spec-input">设计规格正文（支持 Markdown / TXT）</label>
-          <label class="upload replay replay-btn">
-            <span>导入规格文件</span>
-            <input type="file" id="auto-spec-file" accept=".md,.txt,text/markdown,text/plain">
-          </label>
-        </div>
-        <textarea id="auto-spec-input" placeholder="粘贴或导入设计规格（例如《02-电商退货退款-工作台设计规格.md》）…"></textarea>
-        <div class="auto-control-row">
-          <label>全局总预算（元）<input id="auto-global-budget" type="number" min="1" max="500" step="1" value="15"></label>
-          <label>单轮请求上限<input id="auto-round-calls" type="number" min="4" max="60" step="1" value="12"></label>
-          <label><input id="auto-manual-debug" type="checkbox"> 人工调试模式（默认关闭，走全自动）</label>
-          <button id="auto-start-btn" class="btn-solid" type="button">一键全自动执行</button>
-          <button id="auto-pause-btn" type="button" disabled>暂停</button>
-          <button id="auto-resume-btn" type="button" disabled>继续</button>
-          <button id="auto-abort-btn" class="btn-danger-soft" type="button" disabled>终止</button>
-        </div>
-        <div id="auto-status-banner" class="auto-status-banner" role="status"></div>
-        <div id="auto-stop-box" class="auto-stop-box" hidden></div>
-      </div>
-      <div id="auto-stages" class="auto-stages"></div>
-      <div id="auto-metrics" class="auto-metrics"></div>
-      <div class="auto-grid">
-        <section class="auto-card">
-          <h3>Agent 层级图（动态角色激活与合并）</h3>
-          <div id="auto-hierarchy" class="auto-hierarchy"></div>
-        </section>
-        <section class="auto-card">
-          <h3>实时依赖图与执行波次</h3>
-          <div id="auto-dag" class="auto-dag"></div>
-        </section>
-      </div>
-      <div class="auto-grid">
-        <section class="auto-card">
-          <h3>逐条缺陷核销台账</h3>
-          <div id="auto-defects"></div>
-        </section>
-        <section class="auto-card">
-          <h3>四级返工与升级记录</h3>
-          <div id="auto-rework"></div>
-        </section>
-      </div>
-      <div class="auto-grid">
-        <section class="auto-card">
-          <h3>需求与验收标准覆盖矩阵</h3>
-          <div id="auto-ac-matrix"></div>
-        </section>
-        <section class="auto-card">
-          <h3>实时运行日志</h3>
-          <div id="auto-logs" class="auto-logs"></div>
-        </section>
-      </div>
-    </section>
-
     <div id="workspace" class="workspace holy-grail" hidden>
       <!-- 圣杯左栏：输入与步骤跳转 -->
       <aside class="panel rail-left input-panel" aria-labelledby="input-title">
@@ -317,8 +250,8 @@
                 <div class="field">
                   <label for="input-mode">输入起点</label>
                   <select id="input-mode">
+                    <option value="design" selected>从已有设计规格开始</option>
                     <option value="idea">从产品想法开始</option>
-                    <option value="design">从已有设计规格开始</option>
                   </select>
                 </div>
                 <div class="field">
@@ -347,8 +280,16 @@
                 </div>
               </div>
 
+              <div class="auto-left-config">
+                <div class="auto-control-row">
+                  <label>总预算(元)<input id="auto-global-budget" type="number" min="1" max="500" step="1" value="15"></label>
+                  <label>单轮上限<input id="auto-round-calls" type="number" min="4" max="100" step="1" value="12"></label>
+                </div>
+                <label class="auto-mode-toggle"><input id="auto-manual-debug" type="checkbox"> 人工调试模式（默认关闭，走全自动）</label>
+              </div>
+
               <button id="run" class="primary" type="button">
-                <span id="run-label">运行工作流</span>
+                <span id="run-label">一键全自动开发与交付</span>
                 <svg class="btn-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -403,6 +344,52 @@
             </div>
           </div>
         </section>
+
+        <div id="auto-stage" class="auto-panel" hidden>
+          <div class="auto-controls">
+            <div class="auto-control-row">
+              <select id="auto-run-select" class="router-compact-select" aria-label="选择全自动运行记录"></select>
+              <button id="auto-pause-btn" type="button" disabled>暂停</button>
+              <button id="auto-resume-btn" type="button" disabled>继续</button>
+              <button id="auto-abort-btn" class="btn-danger-soft" type="button" disabled>终止</button>
+              <a id="auto-download-btn" class="btn-solid" href="#" download hidden>下载最终交付包 (.zip)</a>
+            </div>
+            <div id="auto-status-banner" class="auto-status-banner" role="status"></div>
+            <div id="auto-stop-box" class="auto-stop-box" hidden></div>
+          </div>
+          <div id="auto-stages" class="auto-stages"></div>
+          <div id="auto-metrics" class="auto-metrics"></div>
+          <div class="auto-grid">
+            <section class="auto-card">
+              <h3>Agent 层级图（动态角色激活与合并）</h3>
+              <div id="auto-hierarchy" class="auto-hierarchy"></div>
+            </section>
+            <section class="auto-card">
+              <h3>实时依赖图与执行波次</h3>
+              <div id="auto-dag" class="auto-dag"></div>
+            </section>
+          </div>
+          <div class="auto-grid">
+            <section class="auto-card">
+              <h3>逐条缺陷核销台账</h3>
+              <div id="auto-defects"></div>
+            </section>
+            <section class="auto-card">
+              <h3>四级返工与升级记录</h3>
+              <div id="auto-rework"></div>
+            </section>
+          </div>
+          <div class="auto-grid">
+            <section class="auto-card">
+              <h3>需求与验收标准覆盖矩阵</h3>
+              <div id="auto-ac-matrix"></div>
+            </section>
+            <section class="auto-card">
+              <h3>实时运行日志</h3>
+              <div id="auto-logs" class="auto-logs"></div>
+            </section>
+          </div>
+        </div>
 
         <div id="notice" class="notice" role="status">
           <div class="empty-mark" aria-hidden="true">

@@ -2,6 +2,94 @@
   // examples.mjs
   var examples = [
     {
+      name: "\u7535\u5546\u9000\u8D27\u4E0E\u9000\u6B3E\u5DE5\u4F5C\u6D41\uFF08RET-001\uFF09",
+      idea: "\u8BA9\u4E70\u5BB6\u7533\u8BF7\u9000\u8D27\u540E\u80FD\u591F\u8FFD\u8E2A\u5904\u7406\u8FDB\u5EA6\uFF0C\u4ED3\u5E93\u3001\u5BA2\u670D\u548C\u9000\u6B3E\u670D\u52A1\u5404\u81EA\u53EA\u5904\u7406\u88AB\u6388\u6743\u7684\u6B65\u9AA4\u3002\u4E00\u6761\u8BA2\u5355\u884C\u6700\u591A\u4EA7\u751F\u4E00\u7B14\u6210\u529F\u9000\u6B3E\uFF0C\u4EFB\u4F55\u4EBA\u5DE5\u51B3\u5B9A\u90FD\u80FD\u67E5\u5230\u4F9D\u636E\u3002\u7B7E\u6536\u540E 168 \u5C0F\u65F6\u5185\u53EF\u9000\uFF0C\u8D85\u65F6\u6216\u4E0D\u53EF\u9000\u76F4\u63A5\u62D2\u7EDD\uFF0C\u9A8C\u8D27\u4E0D\u5408\u683C\u6216\u6EE1 14 \u5929\u8F6C\u5BA2\u670D\uFF0C\u9000\u6B3E\u5931\u8D25\u6309 2 \u79D2\u30014 \u79D2\u6700\u591A\u91CD\u8BD5 3 \u6B21\uFF0C\u4ECD\u672A\u660E\u8F6C\u5BF9\u8D26\u4EBA\u5DE5\u6838\u5B9E\u3002",
+      spec: `# \u7535\u5546\u9000\u8D27\u4E0E\u9000\u6B3E\u5DE5\u4F5C\u6D41\u8BBE\u8BA1\u89C4\u683C v1.0
+
+\u7F16\u53F7 RET-001\uFF0C\u8BFE\u5802\u8BBE\u8BA1\u6837\u4F8B\u3002\u53C2\u8003 AWS Step Functions \u7684\u72B6\u6001\u3001\u5206\u652F\u3001\u91CD\u8BD5\u4E0E\u5F02\u5E38\u5904\u7406\u601D\u8DEF\u72EC\u7ACB\u7F16\u5199\u3002\u4EE5\u4E0B\u4E1A\u52A1\u89C4\u5219\u3001\u65F6\u9650\u3001\u63A5\u53E3\u548C\u6027\u80FD\u6307\u6807\u5747\u4E3A\u672C\u6837\u4F8B\u8BBE\u5B9A\uFF0C\u4E0D\u4EE3\u8868 Amazon \u7684\u552E\u540E\u653F\u7B56\u6216\u5185\u90E8\u7CFB\u7EDF\u3002\u53EA\u8FDE\u63A5\u6A21\u62DF\u652F\u4ED8\u6E20\u9053\u3002
+
+## 1. \u76EE\u6807\u4E0E\u8FB9\u754C
+
+\u8BA9\u4E70\u5BB6\u7533\u8BF7\u9000\u8D27\u540E\u80FD\u591F\u8FFD\u8E2A\u5904\u7406\u8FDB\u5EA6\uFF0C\u8BA9\u4ED3\u5E93\u3001\u5BA2\u670D\u548C\u9000\u6B3E\u670D\u52A1\u5404\u81EA\u53EA\u5904\u7406\u88AB\u6388\u6743\u7684\u6B65\u9AA4\u3002\u6838\u5FC3\u7EA6\u675F\u4E3A\u4E00\u6761\u8BA2\u5355\u884C\u6700\u591A\u4EA7\u751F\u4E00\u7B14\u6210\u529F\u9000\u6B3E\uFF0C\u4EFB\u4F55\u4EBA\u5DE5\u51B3\u5B9A\u90FD\u80FD\u67E5\u5230\u4F9D\u636E\u3002
+
+\u672C\u671F\u4EC5\u652F\u6301\u4EBA\u6C11\u5E01\u3001\u5355\u4EF6\u8BA2\u5355\u884C\u3001\u5168\u989D\u539F\u8DEF\u9000\u56DE\u3002\u8BA2\u5355\u5DF2\u7ECF\u5206\u644A\u4F18\u60E0\uFF0C\u9000\u6B3E\u4EE5\u8BE5\u884C\u6700\u7EC8\u5B9E\u4ED8\u91D1\u989D\u4E3A\u51C6\u3002\u4E0D\u8986\u76D6\u90E8\u5206\u9000\u8D27\u3001\u6362\u8D27\u3001\u8FD0\u8D39\u3001\u8DE8\u5883\u53CA\u771F\u5B9E\u8D44\u91D1\u5212\u8F6C\u3002
+
+## 2. \u6570\u636E\u3001\u72B6\u6001\u4E0E\u4E00\u81F4\u6027
+
+- Return \u5305\u542B returnId\u3001orderLineId\u3001buyerId\u3001amountFen\u3001signedAt\u3001submittedAt\u3001status\u3001version\u3001policyVersion\u3002\u65F6\u95F4\u5747\u4E3A UTC\uFF0C\u6BEB\u79D2\u7CBE\u5EA6\u3002\u91D1\u989D\u4E3A\u6B63\u6574\u6570\u5206\uFF1B\u7248\u672C\u4ECE 1 \u5F00\u59CB\uFF0C\u6BCF\u6B21\u72B6\u6001\u6539\u53D8\u52A0 1\u3002
+- \u540C\u4E00\u8BA2\u5355\u884C\u6700\u591A\u4E00\u5F20\u53D7\u7406\u5355\u3002\u5E42\u7B49\u952E\u4F5C\u7528\u57DF\u4E3A\u4E70\u5BB6\u548C\u7533\u8BF7\u63A5\u53E3\u3002\u540C\u952E\u540C\u53C2\u91CD\u653E\u8FD4\u56DE\u539F\u5355\uFF1B\u540C\u952E\u5F02\u53C2\u6216\u540C\u4E00\u8BA2\u5355\u884C\u6362\u952E\u91CD\u590D\u7533\u8BF7\u8FD4\u56DE 409\u3002\u7533\u8BF7\u3001\u5E42\u7B49\u8BB0\u5F55\u548C\u5F85\u6295\u9012\u4E8B\u4EF6\u5728\u540C\u4E00\u4E8B\u52A1\u5199\u5165\u3002
+- \u6B63\u5E38\u8DEF\u5F84\u4E3A CHECKING \u2192 WAIT_INSPECTION \u2192 APPROVED \u2192 REFUNDING \u2192 REFUNDED\u3002\u8D44\u683C\u62D2\u7EDD\u8FDB\u5165 REJECTED\u3002REFUNDED \u548C REJECTED \u4E3A\u7EC8\u6001\uFF0C\u8FDF\u5230\u4E8B\u4EF6\u53EA\u7559\u5BA1\u8BA1\u8BB0\u5F55\u3002
+- \u7B7E\u6536\u540E 0 \u81F3 168 \u5C0F\u65F6\u5185\u4E14\u5546\u54C1\u53EF\u9000\u624D\u7B26\u5408\u8D44\u683C\u3002\u7B49\u5F85\u9A8C\u8D27\u4ECE\u8FDB\u5165 WAIT_INSPECTION \u65F6\u8BA1\u65F6\u3002\u9A8C\u8D27\u5408\u683C\u5373\u6279\u51C6\uFF0C\u4E0D\u5408\u683C\u6216\u7B49\u5F85\u6EE1 14 \u5929\u8F6C REVIEW\u3002\u5BA2\u670D\u53EA\u80FD\u4ECE REVIEW \u6279\u51C6\u6216\u62D2\u7EDD\u3002\u5E76\u53D1\u64CD\u4F5C\u57FA\u4E8E version \u6761\u4EF6\u66F4\u65B0\uFF0C\u8D85\u65F6\u4E8B\u4EF6\u4E0E\u9A8C\u8D27\u4E8B\u4EF6\u5148\u6210\u529F\u5199\u5165\u8005\u751F\u6548\u3002
+- \u9000\u6B3E\u660E\u786E\u672A\u53D7\u7406\u4E14\u53EF\u91CD\u8BD5\u65F6\uFF0C\u9996\u6B21\u63D0\u4EA4\u540E\u5206\u522B\u7B49\u5F85 2 \u79D2\u548C 4 \u79D2\u518D\u8BD5\uFF0C\u6700\u591A\u5171 3 \u6B21\u3002\u8BF7\u6C42\u8D85\u65F6\u5148\u67E5\u539F\u6307\u4EE4\uFF0C\u660E\u786E\u6210\u529F\u5373\u5B8C\u6210\uFF0C\u660E\u786E\u672A\u53D7\u7406\u624D\u6309\u5269\u4F59\u989D\u5EA6\u91CD\u8BD5\u3002\u7ED3\u679C\u672A\u77E5\u3001\u6C38\u4E45\u5931\u8D25\u6216\u91CD\u8BD5\u8017\u5C3D\u8FDB\u5165 RECONCILE\uFF0C\u7981\u6B62\u81EA\u52A8\u53D1\u65B0\u6307\u4EE4\u3002\u5BF9\u8D26\u5458\u51ED\u6E20\u9053\u56DE\u6267\u6838\u5B9E\u91D1\u989D\u548C\u6D41\u6C34\u540E\u65B9\u53EF\u6807\u8BB0\u6210\u529F\uFF0C\u8BC1\u636E\u4E0D\u8DB3\u7EE7\u7EED\u6302\u8D77\u3002
+- \u6D88\u8D39\u8005\u5148\u6309 eventId \u53BB\u91CD\uFF0C\u518D\u6821\u9A8C\u7248\u672C\u548C\u5141\u8BB8\u7684\u72B6\u6001\u8F6C\u6362\u3002\u6BCF\u6B21\u53D8\u5316\u8BB0\u5F55\u64CD\u4F5C\u8005\u3001\u4E1A\u52A1\u65F6\u95F4\u3001\u524D\u540E\u72B6\u6001\u3001\u539F\u56E0\u3001\u8BF7\u6C42\u53F7\u4E0E\u8BC1\u636E\u5F15\u7528\u3002\u5BA1\u8BA1\u65E5\u5FD7\u4E0D\u5F97\u4FDD\u5B58\u5BC6\u94A5\u6216\u5B8C\u6574\u652F\u4ED8\u51ED\u636E\u3002
+
+## 3. \u6A21\u5757\u3001\u63A5\u53E3\u4E0E\u9A8C\u6536
+
+### M1 \u9000\u8D27\u7533\u8BF7\u4E0E\u8BA2\u5355\u5FEB\u7167
+
+\u670D\u52A1\u7AEF\u6309\u767B\u5F55\u8EAB\u4EFD\u8BFB\u53D6\u8BA2\u5355\u3002\u4FDD\u5B58\u8BA2\u5355\u884C\u5B9E\u4ED8\u91D1\u989D\u3001\u7B7E\u6536\u65F6\u95F4\u548C\u7533\u8BF7\u6458\u8981\uFF0C\u9501\u5B9A\u8BA2\u5355\u884C\uFF0C\u521B\u5EFA\u7533\u8BF7\u5E76\u6295\u9012\u8D44\u683C\u68C0\u67E5\u4E8B\u4EF6\u3002
+POST /v1/returns\uFF0C\u8F93\u5165 orderLineId\u3001reasonCode\uFF0C\u8BF7\u6C42\u5934 Idempotency-Key\u3002\u6210\u529F\u8FD4\u56DE 201 \u548C {returnId,status,version}\u3002
+\u4EA4\u4ED8\u524D\u7F6E\uFF1A\u65E0\u3002
+
+- AC-01 \u540C\u4E00\u4E70\u5BB6\u5E76\u53D1\u63D0\u4EA4 20 \u6B21\u76F8\u540C\u8BF7\u6C42\uFF0C\u53EA\u4EA7\u751F\u4E00\u5F20\u5355\u548C\u4E00\u6761\u521D\u59CB\u4E8B\u4EF6\u3002
+- AC-02 \u540C\u952E\u6539\u53C2\u6570\u8FD4\u56DE 409\u3002\u8BBF\u95EE\u4ED6\u4EBA\u8BA2\u5355\u8FD4\u56DE 404\uFF0C\u54CD\u5E94\u4E0D\u542B\u8BA2\u5355\u8BE6\u60C5\u3002
+
+### M2 \u9000\u8D27\u8D44\u683C\u5224\u5B9A
+
+\u4EE5\u7533\u8BF7\u65F6\u523B\u548C\u8BA2\u5355\u5FEB\u7167\u6267\u884C\u7EAF\u51FD\u6570\u3002\u7981\u6B62\u5BA2\u6237\u7AEF\u6307\u5B9A\u91D1\u989D\u3002\u8D85\u671F\u6216\u4E0D\u53EF\u9000\u7684\u8BA2\u5355\u4E0D\u8FDB\u5165\u4ED3\u5E93\u6D41\u7A0B\u3002
+evaluate(snapshot,submittedAt) \u8FD4\u56DE {eligible,reasonCode,policyVersion}\u3002\u8D44\u683C\u7ED3\u679C\u6309 returnId \u56FA\u5316\u3002
+\u4EA4\u4ED8\u524D\u7F6E\uFF1A\u65E0\u3002\u4EC5\u5F15\u7528\u51BB\u7ED3\u63A5\u53E3\uFF1AM1\uFF0C\u4E0D\u963B\u585E\u5F00\u5DE5\u3002
+
+- AC-03 \u7B7E\u6536\u540E\u7B2C 168 \u5C0F\u65F6\u6574\u5141\u8BB8\u7533\u8BF7\uFF0C\u591A 1 \u6BEB\u79D2\u5219\u62D2\u7EDD\u3002
+- AC-04 \u672A\u7B7E\u6536\u8BA2\u5355\u6216\u4E0D\u53EF\u9000\u5546\u54C1\u8FD4\u56DE\u660E\u786E\u539F\u56E0\uFF0C\u540E\u7EED\u4E0D\u751F\u6210\u9000\u6B3E\u6307\u4EE4\u3002
+
+### M3 \u4ED3\u5E93\u9A8C\u6536\u4E0E\u4E89\u8BAE\u5904\u7406
+
+\u63A5\u6536\u4ED3\u5E93\u9A8C\u8D27\u4E8B\u4EF6\uFF0C\u8D28\u68C0\u4E0D\u901A\u8FC7\u6216\u8D85\u65F6\u8F6C\u5BA2\u670D\u3002\u5BA2\u670D\u53EF\u6279\u51C6\u6216\u62D2\u7EDD\uFF0C\u9700\u5199\u660E\u4F9D\u636E\u3002
+POST /v1/returns/{id}/inspection \u8F93\u5165 eventId\u3001result\u3001version\u3002POST /v1/returns/{id}/decision \u8F93\u5165 decision\u3001reason\u3001version\u3002
+\u4EA4\u4ED8\u524D\u7F6E\uFF1AM1\u3001M2\u3002
+
+- AC-05 \u91CD\u590D\u9A8C\u8D27\u4E8B\u4EF6\u4E0D\u91CD\u590D\u63A8\u8FDB\u72B6\u6001\u3002\u8FC7\u671F\u7248\u672C\u8FD4\u56DE 409\uFF0C\u4E0D\u8986\u76D6\u65B0\u7684\u51B3\u7B56\u3002
+- AC-06 \u7B49\u5F85\u9A8C\u8D27\u6EE1 14 \u5929\u540E\u4ECD\u65E0\u7ED3\u679C\u5219\u8F6C\u4EBA\u5DE5\uFF1B\u5BA2\u670D\u672A\u586B\u7406\u7531\u65F6\u65E0\u6CD5\u6279\u51C6\u3002
+
+### M4 \u9000\u6B3E\u6307\u4EE4\u4E0E\u5BF9\u8D26
+
+\u53EA\u6D88\u8D39\u5DF2\u6279\u51C6\u7684\u9000\u8D27\uFF0C\u6309\u5B9E\u4ED8\u91D1\u989D\u521B\u5EFA\u552F\u4E00\u9000\u6B3E\u6307\u4EE4\u3002\u652F\u4ED8\u6E20\u9053\u4F7F\u7528\u6A21\u62DF\u5668\u3002\u7ED3\u679C\u4E0D\u660E\u5148\u67E5\u8BE2\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u91CD\u8BD5\u3002
+refund(returnId,amountFen) \u548C lookup(returnId) \u8FD4\u56DE {state,providerRef}\u3002\u6309 returnId \u53BB\u91CD\uFF0C\u6210\u529F\u65F6\u4FDD\u5B58\u552F\u4E00\u6E20\u9053\u6D41\u6C34\u53F7\u3002
+\u4EA4\u4ED8\u524D\u7F6E\uFF1AM3\u3002
+
+- AC-07 \u9996\u6B21\u8BF7\u6C42\u5DF2\u6210\u529F\u4F46\u54CD\u5E94\u4E22\u5931\u65F6\uFF0C\u67E5\u8BE2\u6062\u590D\u6210\u529F\u7ED3\u679C\uFF0C\u6E20\u9053\u53EA\u6709\u4E00\u7B14\u9000\u6B3E\u3002
+- AC-08 \u8FDE\u7EED\u4E09\u6B21\u660E\u786E\u7684\u4E34\u65F6\u672A\u53D7\u7406\u540E\u8F6C\u4EBA\u5DE5\uFF0C\u4E0D\u51FA\u73B0\u7B2C\u56DB\u6B21\u81EA\u52A8\u63D0\u4EA4\u3002
+
+### M5 \u8FDB\u5EA6\u9875\u4E0E\u5BA2\u670D\u5DE5\u4F5C\u53F0
+
+\u4E70\u5BB6\u67E5\u770B\u72B6\u6001\u548C\u9000\u6B3E\u91D1\u989D\uFF0C\u5BA2\u670D\u6309\u5F02\u5E38\u7C7B\u578B\u7B5B\u9009\u5E76\u67E5\u770B\u8BC1\u636E\u3002\u7528\u6A21\u62DF\u54CD\u5E94\u72EC\u7ACB\u5F00\u53D1\uFF0C\u6700\u7EC8\u7531 M6 \u8054\u8C03\u3002
+GET /v1/returns/{id} \u8FD4\u56DE {status,version,amountFen,updatedAt,nextAction}\u3002\u5BA2\u670D\u64CD\u4F5C\u8C03\u7528 M3 \u7684\u51B3\u7B56\u63A5\u53E3\u3002
+\u4EA4\u4ED8\u524D\u7F6E\uFF1A\u65E0\u3002\u4EC5\u5F15\u7528\u51BB\u7ED3\u63A5\u53E3\uFF1AM1\u3001M3\u3001M4\uFF0C\u4E0D\u963B\u585E\u5F00\u5DE5\u3002
+
+- AC-09 390 \u548C 1440 \u50CF\u7D20\u5BBD\u5EA6\u4E0B\u64CD\u4F5C\u6309\u94AE\u90FD\u53EF\u70B9\u51FB\uFF0C\u65E0\u6A2A\u5411\u6EDA\u52A8\u3002
+- AC-10 \u9000\u6B3E\u786E\u8BA4\u524D\u4E0D\u663E\u793A\u5230\u8D26\u6210\u529F\uFF1B\u8FC7\u671F\u51B3\u7B56\u63D0\u793A\u5237\u65B0\uFF0C\u91CD\u590D\u70B9\u51FB\u4E0D\u91CD\u590D\u63D0\u4EA4\u3002
+
+### M6 \u7AEF\u5230\u7AEF\u9A8C\u8BC1\u4E0E\u53D1\u5E03\u5224\u5B9A
+
+\u7528\u9694\u79BB\u73AF\u5883\u6267\u884C\u7533\u8BF7\u3001\u9A8C\u8D27\u3001\u9000\u6B3E\u3001\u8FDB\u5EA6\u67E5\u8BE2\u3002\u5BF9\u7167\u4E8B\u4EF6\u8BB0\u5F55\u3001\u6E20\u9053\u6D41\u6C34\u548C\u6D4F\u89C8\u5668\u622A\u56FE\uFF0C\u6309\u5931\u8D25\u539F\u56E0\u5206\u522B\u6D3E\u5355\u3002
+verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\u8054\u9A8C\u6536\u7F16\u53F7\u3001\u5B9E\u9645\u503C\u53CA\u8BC1\u636E\u4F4D\u7F6E\u3002
+\u4EA4\u4ED8\u524D\u7F6E\uFF1AM4\u3001M5\u3002
+
+- AC-11 \u6A21\u62DF\u4E00\u7B14\u5B9E\u4ED8 12900 \u5206\u7684\u9000\u8D27\uFF0C\u6700\u7EC8\u53EA\u9000 12900 \u5206\uFF0C\u9875\u9762\u663E\u793A 129.00 \u5143\u3002
+- AC-12 \u540C\u65F6\u6CE8\u5165\u9000\u6B3E\u91CD\u590D\u548C\u6309\u94AE\u906E\u6321\uFF0C\u5206\u522B\u5F52\u5165 M4\u3001M5\u3002\u4EC5\u4FEE\u4E00\u9879\u4ECD\u7981\u6B62\u53D1\u5E03\u3002
+
+## 4. \u9875\u9762\u4E0E\u6743\u9650
+
+\u4E70\u5BB6\u63D0\u4EA4\u65F6\u663E\u793A\u5904\u7406\u4E2D\u5E76\u7981\u7528\u91CD\u590D\u63D0\u4EA4\uFF0C\u8D85\u65F6\u540E\u7528\u539F\u5E42\u7B49\u952E\u67E5\u8BE2\u6216\u91CD\u8BD5\u3002\u7533\u8BF7\u8BE6\u60C5\u7ED9\u51FA\u4E0B\u4E00\u6B65\u52A8\u4F5C\u3002\u5BA2\u670D\u5DE5\u4F5C\u53F0\u5206\u522B\u5217\u51FA\u9A8C\u8D27\u4E89\u8BAE\u548C\u9000\u6B3E\u5BF9\u8D26\uFF0C\u4E70\u5BB6\u53EA\u8BFB\u672C\u4EBA\u7684\u7533\u8BF7\u3002\u4ED3\u5E93\u53EA\u80FD\u5199\u9A8C\u8D27\u7ED3\u679C\uFF0C\u5BA2\u670D\u4E0D\u5177\u5907\u6807\u8BB0\u652F\u4ED8\u6210\u529F\u7684\u6743\u9650\u3002\u7F3A\u5C11\u8EAB\u4EFD\u8FD4\u56DE 401\uFF0C\u89D2\u8272\u4E0D\u7B26\u8FD4\u56DE 403\uFF0C\u8DE8\u4E70\u5BB6\u8BBF\u95EE\u9690\u85CF\u8D44\u6E90\u5E76\u8FD4\u56DE 404\u3002
+
+## 5. \u9A8C\u8BC1\u4E0E\u4EA4\u4ED8
+
+\u5728\u56FA\u5B9A\u6D4B\u8BD5\u6570\u636E\u3001\u72EC\u7ACB\u6A21\u62DF\u6E20\u9053\u548C\u53EF\u63A7\u65F6\u949F\u4E0B\u8FD0\u884C\u300220 \u4E2A\u5E76\u53D1\u7528\u6237\u6301\u7EED 10 \u5206\u949F\uFF0C\u7533\u8BF7\u63A5\u53E3\u54CD\u5E94\u65F6\u95F4 P95 \u76EE\u6807\u4E0D\u8D85\u8FC7 500 \u6BEB\u79D2\uFF0C\u4E0D\u542B\u5F02\u6B65\u9A8C\u8D27\u548C\u9000\u6B3E\u7B49\u5F85\u3002\u6CE8\u5165\u6D88\u606F\u91CD\u590D\u3001\u4E71\u5E8F\u3001\u6E20\u9053\u8D85\u65F6\u53CA\u7A84\u5C4F\u906E\u6321\u3002\u4FDD\u7559\u8131\u654F\u63A5\u53E3\u8BB0\u5F55\u3001\u4E8B\u4EF6\u5E8F\u5217\u3001\u9000\u6B3E\u6B21\u6570\u3001\u53CC\u89C6\u53E3\u622A\u56FE\u548C\u538B\u6D4B\u62A5\u544A\u3002
+
+\u53D1\u5E03\u524D\u9010\u9879\u6838\u5BF9 AC-01 \u81F3 AC-12 \u53CA\u6027\u80FD\u76EE\u6807\u3002\u7528\u4F8B\u672A\u6267\u884C\u3001\u7F3A\u5C11\u8BC1\u636E\u3001\u8D8A\u6743\u8BBF\u95EE\u6216\u91CD\u590D\u9000\u6B3E\u5747\u963B\u6B62\u53D1\u5E03\u3002\u5F02\u5E38\u6309\u8D23\u4EFB\u4EFB\u52A1\u62C6\u5355\uFF0C\u4FEE\u590D\u540E\u5206\u522B\u590D\u9A8C\u5E76\u8FD0\u884C\u6574\u5957\u56DE\u5F52\u3002\u4E0A\u7EBF\u56DE\u9000\u65F6\u6682\u505C\u65B0\u4EFB\u52A1\u6D3E\u53D1\uFF0C\u4FDD\u7559\u5DF2\u63D0\u4EA4\u9000\u6B3E\u7684\u72B6\u6001\u4E0E\u6D41\u6C34\uFF0C\u5148\u6838\u5BF9\u5728\u9014\u7ED3\u679C\u518D\u6062\u590D\uFF0C\u7981\u6B62\u56DE\u6EDA\u8D44\u91D1\u4E8B\u5B9E\u3002`
+    },
+    {
       name: "\u65C5\u6E38\u884C\u7A0B\u5206\u914D",
       idea: "\u6211\u60F3\u505A\u4E2A\u591A\u4EBA\u65C5\u884C\u7528\u7684\u7F51\u9875\u3002\u5927\u5BB6\u586B\u65C5\u884C\u5929\u6570\u3001\u666F\u70B9\u540D\u5B57\u548C\u9884\u8BA1\u65F6\u957F\uFF0C\u7CFB\u7EDF\u5E2E\u6211\u4EEC\u5206\u5230\u6BCF\u5929\u3002\u6BCF\u5929\u6700\u591A\u73A9 8 \u5C0F\u65F6\uFF0C\u540C\u4E00\u4E2A\u666F\u70B9\u522B\u6392\u4E24\u6B21\uFF0C\u6392\u4E0D\u4E0B\u7684\u5355\u72EC\u5217\u51FA\u6765\u3002\u540C\u884C\u7684\u4EBA\u8FD8\u53EF\u4EE5\u624B\u52A8\u632A\u666F\u70B9\uFF0C\u632A\u8FC7\u53BB\u8D85\u65F6\u5C31\u63D0\u9192\u3002",
       spec: `# \u65C5\u6E38\u884C\u7A0B\u5206\u914D
@@ -1888,15 +1976,14 @@
   }
 
   // auto-panel.mjs
-  function createAutoPanel(root, { apiBase: apiBase2 = "", getApiKey = () => "" } = {}) {
-    if (!root) return { refresh() {
+  function createAutoPanel(root, { apiBase: apiBase2 = "", getApiKey = () => "", onShow = () => {
+  } } = {}) {
+    if (!root) return { startFromSpec: async () => {
+    }, refresh() {
+    }, hide() {
     } };
-    const specInput = root.querySelector("#auto-spec-input");
-    const fileInput = root.querySelector("#auto-spec-file");
-    const globalBudgetInput = root.querySelector("#auto-global-budget");
-    const roundCallsInput = root.querySelector("#auto-round-calls");
-    const manualDebugInput = root.querySelector("#auto-manual-debug");
-    const startBtn = root.querySelector("#auto-start-btn");
+    const globalBudgetInput = document.getElementById("auto-global-budget");
+    const roundCallsInput = document.getElementById("auto-round-calls");
     const pauseBtn = root.querySelector("#auto-pause-btn");
     const resumeBtn = root.querySelector("#auto-resume-btn");
     const abortBtn = root.querySelector("#auto-abort-btn");
@@ -1913,7 +2000,6 @@
     const acMatrixEl = root.querySelector("#auto-ac-matrix");
     const logsEl = root.querySelector("#auto-logs");
     let currentRunId = null;
-    let currentState = null;
     let eventSource = null;
     const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     const statusLabels2 = {
@@ -1931,16 +2017,9 @@
       }
     }
     function render2(state) {
-      currentState = state;
-      if (!state) {
-        statusBanner.textContent = "\u5BFC\u5165\u8BBE\u8BA1\u89C4\u683C\u5E76\u70B9\u51FB\u300C\u4E00\u952E\u5168\u81EA\u52A8\u6267\u884C\u300D\uFF0C\u7CFB\u7EDF\u5C06\u81EA\u4E3B\u5B8C\u6210\u5951\u7EA6\u51BB\u7ED3\u3001\u5F00\u53D1\u3001\u8BC4\u5BA1\u3001\u771F\u5B9E\u6D4B\u8BD5\u3001\u90E8\u7F72\u4E0E\u6253\u5305\u4EA4\u4ED8\u3002";
-        stopBox.hidden = true;
-        pauseBtn.disabled = true;
-        resumeBtn.disabled = true;
-        abortBtn.disabled = true;
-        downloadBtn.hidden = true;
-        return;
-      }
+      if (!state) return;
+      root.hidden = false;
+      onShow(state);
       const active2 = state.status === "running";
       const paused = state.status === "paused";
       pauseBtn.disabled = !active2;
@@ -1982,7 +2061,7 @@
       <div class="auto-role-card" data-active="${r.active ? "true" : "false"}">
         <div class="auto-role-head">
           <strong>${esc(r.name)}</strong>
-          <span>L${r.layer}${r.mergedInto ? ` \u2192 \u5408\u5E76\u81F3 ${esc(r.mergedInto)}` : r.active ? " \xB7 \u6FC0\u6D3B" : " \xB7 \u5F85\u547D"}</span>
+          <span>L${r.layer}${r.mergedInto ? ` \u2192 ${esc(r.mergedInto)}` : r.active ? " \xB7 \u6FC0\u6D3B" : " \xB7 \u5F85\u547D"}</span>
         </div>
         <p>${esc(r.duty)}</p>
       </div>
@@ -2052,11 +2131,6 @@
       } catch {
       }
     }
-    fileInput?.addEventListener("change", async () => {
-      const f = fileInput.files?.[0];
-      if (!f) return;
-      specInput.value = await f.text();
-    });
     runSelect?.addEventListener("change", async () => {
       const id = runSelect.value;
       if (!id) return;
@@ -2067,38 +2141,27 @@
         connectStream(id);
       }
     });
-    startBtn?.addEventListener("click", async () => {
-      const specText = specInput.value.trim();
-      if (specText.length < 20) {
-        statusBanner.textContent = "\u8BF7\u5148\u7C98\u8D34\u6216\u5BFC\u5165\u5B8C\u6574\u7684\u8BBE\u8BA1\u89C4\u683C\uFF08\u4E0D\u5C11\u4E8E 20 \u5B57\uFF09\u3002";
-        return;
-      }
-      startBtn.disabled = true;
-      try {
-        const res = await fetch(`${apiBase2}/api/auto/runs`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            specText,
-            apiKey: getApiKey() || void 0,
-            manualDebug: Boolean(manualDebugInput?.checked),
-            limits: {
-              globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
-              roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12))
-            }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "\u542F\u52A8\u5168\u81EA\u52A8\u8FD0\u884C\u5931\u8D25");
-        render2(data);
-        connectStream(data.runId);
-        await refreshRunsList();
-      } catch (err) {
-        statusBanner.textContent = "\u542F\u52A8\u5931\u8D25\uFF1A" + err.message;
-      } finally {
-        startBtn.disabled = false;
-      }
-    });
+    async function startFromSpec(specText) {
+      const res = await fetch(`${apiBase2}/api/auto/runs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          specText,
+          apiKey: getApiKey() || void 0,
+          manualDebug: false,
+          limits: {
+            globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
+            roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12))
+          }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "\u542F\u52A8\u5168\u81EA\u52A8\u8FD0\u884C\u5931\u8D25");
+      render2(data);
+      connectStream(data.runId);
+      await refreshRunsList();
+      return data;
+    }
     pauseBtn?.addEventListener("click", async () => {
       if (!currentRunId) return;
       await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/pause`, { method: "POST" });
@@ -2111,8 +2174,14 @@
       if (!currentRunId) return;
       await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/abort`, { method: "POST" });
     });
-    render2(null);
-    return { refresh: refreshRunsList, closeStream };
+    return {
+      startFromSpec,
+      refresh: refreshRunsList,
+      hide() {
+        root.hidden = true;
+      },
+      closeStream
+    };
   }
 
   // agents.mjs
@@ -5163,8 +5232,7 @@
   var workspacePanels = {
     plan: byId("workspace"),
     discussion: byId("discussion-panel"),
-    router: byId("router-panel"),
-    auto: byId("auto-panel")
+    router: byId("router-panel")
   };
   function selectWorkspace(name, focus = false) {
     if (name !== "plan") {
@@ -5178,7 +5246,6 @@
     }
     byId("mast-actions").hidden = name === "router";
     routerPanel.setOpen(name === "router");
-    if (name === "auto") autoPanel.refresh();
     syncPillThumb(wsNav);
     if (name === "plan") {
       syncPillThumb(tabBar);
@@ -5236,10 +5303,12 @@
     return inputMode.value === "idea" ? "\u4EA7\u54C1\u60F3\u6CD5" : "\u8BBE\u8BA1\u89C4\u683C";
   }
   function runLabel() {
+    if (!byId("auto-manual-debug")?.checked) return "\u4E00\u952E\u5168\u81EA\u52A8\u5F00\u53D1\u4E0E\u4EA4\u4ED8";
     if (inputMode.value === "design") return draft ? "\u7EE7\u7EED\u751F\u6210\u6D4B\u8BD5\u65B9\u6848" : "\u8FD0\u884C\u4EFB\u52A1\u7F16\u6392";
     if (pipeline?.requirements && !pipeline.testPlan) return "\u7EE7\u7EED\u5B8C\u6574\u6D41\u7A0B";
     return "\u8FD0\u884C\u5B8C\u6574\u6D41\u7A0B";
   }
+  byId("auto-manual-debug")?.addEventListener("change", () => setRunLabel(runLabel()));
   function setRunLabel(text2) {
     const label = byId("run-label");
     if (label) label.textContent = text2;
@@ -5491,6 +5560,15 @@
       monitor.resetRuntime();
     }
     byId("input-error").textContent = "";
+    if (!byId("auto-manual-debug")?.checked) {
+      try {
+        await autoPanel.startFromSpec(spec.value);
+      } catch (error) {
+        byId("input-error").textContent = "\u542F\u52A8\u5168\u81EA\u52A8\u6267\u884C\u5931\u8D25\uFF1A" + error.message;
+      }
+      return;
+    }
+    autoPanel.hide();
     lock(true);
     try {
       if (inputMode.value === "idea") {
@@ -5573,6 +5651,7 @@
     lastMetricValues = null;
     byId("result-title").textContent = result.plan.project;
     byId("provenance").textContent = (data.mode === "live" ? "\u73B0\u573A\u751F\u6210 \xB7 DeepSeek API" : "\u5DF2\u5BFC\u5165 DeepSeek \u7ED3\u679C") + " \xB7 " + data.model;
+    autoPanel.hide();
     notice.hidden = true;
     byId("results").hidden = false;
     byId("metrics").hidden = false;
@@ -6935,8 +7014,25 @@ export const executeCoreTask = async (req: Request, res: Response) => {
   byId("legend-slot")?.replaceChildren(statusLegend(stateLabels));
   initFloatingInspectorControls();
   var routerPanel = createRouterPanel(byId("router-panel"));
-  var autoPanel = createAutoPanel(byId("auto-panel"), { apiBase, getApiKey: () => pageKey || "" });
+  var autoPanel = createAutoPanel(byId("auto-stage"), {
+    apiBase,
+    getApiKey: () => pageKey || "",
+    onShow: (state) => {
+      notice.hidden = true;
+      byId("results").hidden = true;
+      byId("metrics").hidden = true;
+      byId("exports").hidden = true;
+      byId("chain").hidden = true;
+      byId("result-title").textContent = state.frozenContract?.project || "\u5168\u81EA\u52A8\u8F6F\u4EF6\u5DE5\u7A0B\u4EA4\u4ED8";
+      byId("provenance").textContent = `\u5168\u81EA\u52A8\u7F16\u6392 \xB7 ${state.runId} \xB7 ${state.budget?.model || "deepseek-flash"}`;
+    }
+  });
   if (routerPanel.wasOpen()) selectWorkspace("router");
+  example.value = "0";
+  syncCustomSelect(example);
+  spec.value = examples[0].spec;
+  updateInput();
+  setRunLabel(runLabel());
   renderRailActivity([]);
   syncTabIndicator();
   changeSpec();

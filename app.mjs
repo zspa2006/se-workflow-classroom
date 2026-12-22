@@ -276,7 +276,6 @@ const workspacePanels = {
   plan: byId('workspace'),
   discussion: byId('discussion-panel'),
   router: byId('router-panel'),
-  auto: byId('auto-panel'),
 };
 
 function selectWorkspace(name, focus = false) {
@@ -291,7 +290,6 @@ function selectWorkspace(name, focus = false) {
   }
   byId('mast-actions').hidden = name === 'router';
   routerPanel.setOpen(name === 'router');
-  if (name === 'auto') autoPanel.refresh();
   syncPillThumb(wsNav);
   if (name === 'plan') {
     syncPillThumb(tabBar);
@@ -357,10 +355,12 @@ function modeLabel() {
 }
 
 function runLabel() {
+  if (!byId('auto-manual-debug')?.checked) return '一键全自动开发与交付';
   if (inputMode.value === 'design') return draft ? '继续生成测试方案' : '运行任务编排';
   if (pipeline?.requirements && !pipeline.testPlan) return '继续完整流程';
   return '运行完整流程';
 }
+byId('auto-manual-debug')?.addEventListener('change', () => setRunLabel(runLabel()));
 
 function setRunLabel(text) {
   const label = byId('run-label');
@@ -610,6 +610,16 @@ run.addEventListener('click', async () => {
     monitor.resetRuntime();
   }
   byId('input-error').textContent = '';
+  // 默认全自动交付模式：直接在中栏启动 6 阶段全自动编排（勾选「人工调试模式」时保留原有手动分步流程）
+  if (!byId('auto-manual-debug')?.checked) {
+    try {
+      await autoPanel.startFromSpec(spec.value);
+    } catch (error) {
+      byId('input-error').textContent = '启动全自动执行失败：' + error.message;
+    }
+    return;
+  }
+  autoPanel.hide();
   lock(true);
   try {
     if (inputMode.value === 'idea') {
@@ -687,6 +697,7 @@ function show(data) {
   byId('result-title').textContent = result.plan.project;
   byId('provenance').textContent =
     (data.mode === 'live' ? '现场生成 · DeepSeek API' : '已导入 DeepSeek 结果') + ' · ' + data.model;
+  autoPanel.hide();
   notice.hidden = true;
   byId('results').hidden = false;
   byId('metrics').hidden = false;
@@ -1984,8 +1995,25 @@ for (const id of ['workspace', 'workspace-nav', 'mast-actions', 'flow', 'app-foo
 byId('legend-slot')?.replaceChildren(statusLegend(stateLabels));
 initFloatingInspectorControls();
 const routerPanel = createRouterPanel(byId('router-panel'));
-const autoPanel = createAutoPanel(byId('auto-panel'), { apiBase, getApiKey: () => pageKey || '' });
+const autoPanel = createAutoPanel(byId('auto-stage'), {
+  apiBase,
+  getApiKey: () => pageKey || '',
+  onShow: state => {
+    notice.hidden = true;
+    byId('results').hidden = true;
+    byId('metrics').hidden = true;
+    byId('exports').hidden = true;
+    byId('chain').hidden = true;
+    byId('result-title').textContent = state.frozenContract?.project || '全自动软件工程交付';
+    byId('provenance').textContent = `全自动编排 · ${state.runId} · ${state.budget?.model || 'deepseek-flash'}`;
+  },
+});
 if (routerPanel.wasOpen()) selectWorkspace('router');
+example.value = '0';
+syncCustomSelect(example);
+spec.value = examples[0].spec;
+updateInput();
+setRunLabel(runLabel());
 renderRailActivity([]);
 syncTabIndicator();
 changeSpec();
