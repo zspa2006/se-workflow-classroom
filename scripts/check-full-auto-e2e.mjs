@@ -118,11 +118,31 @@ try {
     evidenceDir: join(scratch, 'visual-evidence'),
     waitForSelector: '#run',
   });
+  assert.equal(visual.status, 'passed', visual.reason || JSON.stringify(visual.viewports.map(v => ({
+    width: v.width, actual: v.metrics.viewportWidth, overflow: v.metrics.overflowX,
+    blocked: v.metrics.occludedButtons, errors: v.pageErrors, badResources: v.badResources,
+  }))));
   assert.equal(visual.viewports.length, 2);
   assert.equal(visual.screenshots.length, 2);
   for (const shot of visual.screenshots) {
     assert.equal(existsSync(shot), true, `应生成真实截图：${shot}`);
   }
+  // The second control starts below the fold. Only the mobile layout covers it.
+  const belowFold = await runBrowserVisualSuite({
+    url: 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <style>@media(max-width:500px){.banner{position:absolute;inset:0;background:black}}</style>
+      <button>First</button><div style="height:150vh"></div>
+      <div style="position:relative"><button>Last</button><div class="banner"></div></div>`),
+    evidenceDir: join(scratch, 'below-fold'),
+    interactiveCheck: async page => ({ ok: await page.evaluate('scrollY === 0') }),
+  });
+  assert.equal(belowFold.status, 'failed');
+  const [mobile, desktop] = belowFold.viewports;
+  assert.equal(mobile.metrics.viewportWidth, 390);
+  assert.deepEqual(mobile.metrics.occludedButtons, [{ text: 'Last', blockedBy: 'DIV.banner' }]);
+  assert.equal(mobile.interactiveResult.ok, true);
+  assert.equal(desktop.status, 'passed');
   console.log('全自动交付工作台 & 双视口视觉 E2E 回归全部通过');
 } finally {
   server.kill();

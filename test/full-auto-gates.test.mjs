@@ -166,3 +166,34 @@ test('定位 TAP 中的失败语句与测试初始状态，支持带空格及中
   assert.match(entry.statement, /values\.length/);
   assert.match(entry.context, /seed/);
 });
+
+test('计数断言失败时保留本用例早期回调和实际调用，不混入相邻用例', async t => {
+  const path = 'tests/callback.test.mjs';
+  const executor = await workspace(t, {
+    [path]: [
+      "import test from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "test('previous', () => { let hits = 77; });",
+      "test('AC-01 observe calls', async () => {",
+      '  let hits = 0;',
+      '  const count = () => { hits++; };',
+      ...Array(50).fill(''),
+      '  const invoke = async fn => fn();',
+      '  await invoke(count);',
+      '  assert.equal(hits, 1);',
+      '  await invoke(() => Promise.resolve());',
+      '  assert.equal(hits, 2);',
+      '});',
+      "test('next', () => { let hits = 99; });",
+    ].join('\n'),
+  });
+  const result = await runNodeTestSuite(executor, [path]);
+  assert.equal(result.failed, 1);
+  const [entry] = await assertionContext(executor, result, [path]);
+  assert.equal(entry.measurement.variable, 'hits');
+  assert.deepEqual(entry.measurement.references.map(r => r.line), [5, 6, 59]);
+  assert.match(entry.measurement.references[1].source, /hits\+\+/);
+  assert.match(entry.context, /await invoke\(count\)/);
+  assert.match(entry.context, /await invoke\(\(\) => Promise.resolve/);
+  assert.doesNotMatch(entry.context, /previous|next/);
+});
