@@ -14,10 +14,11 @@ import { validateDiscussion } from './interaction.mjs';
 import { agentForTask, validateAgentOutput, validateInspection, contextIds, mergeRevision, testContractIssues,
   reviewReportIssue, FILE_LIMIT, TOTAL_LIMIT } from './agents.mjs';
 import { recordEvent, takeStructuredEvents, EVENT_TYPES, REASON_CODES } from './observability.mjs';
+import { completedRun, listRuns, previewSource } from './lib/runtime/run-preview.mjs';
 import { FullAutoOrchestrator } from './lib/orchestration/auto-engine.mjs';
 
 const autoRuns = new Map();
-const autoRunsDir = join(fileURLToPath(new URL('.', import.meta.url)), '.se-workflow-runs');
+const autoRunsDir = process.env.SE_WORKFLOW_RUNS_DIR || join(fileURLToPath(new URL('.', import.meta.url)), '.se-workflow-runs');
 
 const portable = isSea();
 const host = '127.0.0.1';
@@ -352,19 +353,7 @@ const server = createServer(async (req, res) => {
   if (req.url?.startsWith('/api/auto/runs')) {
     const pathname = req.url.split('?')[0];
     if (req.method === 'GET' && pathname === '/api/auto/runs') {
-      const runs = [...autoRuns.values()].map(orch => {
-        const snap = orch.getSnapshot();
-        return {
-          runId: snap.runId,
-          project: snap.frozenContract?.project || '解析中',
-          status: snap.status,
-          currentStage: snap.currentStage,
-          startedAt: snap.startedAt,
-          finishedAt: snap.finishedAt,
-          metrics: snap.metrics,
-        };
-      }).reverse();
-      return json(res, 200, { runs });
+      return json(res, 200, { runs: await listRuns(autoRunsDir, autoRuns) });
     }
     if (req.method === 'POST' && pathname === '/api/auto/runs') {
       let body = '';
@@ -392,11 +381,19 @@ const server = createServer(async (req, res) => {
       orch.run().catch(() => {});
       return json(res, 202, orch.getSnapshot());
     }
-    const match = pathname.match(/^\/api\/auto\/runs\/([A-Za-z0-9_-]+)(?:\/(stream|pause|resume|abort|download))?$/);
+    const match = pathname.match(/^\/api\/auto\/runs\/([A-Za-z0-9_-]+)(?:\/(stream|pause|resume|abort|download|source))?$/);
     if (match) {
       const [, runId, action] = match;
-      const orch = autoRuns.get(runId);
+      const orch = autoRuns.get(runId) ?? (req.method === 'GET' && action !== 'stream' ? await completedRun(autoRunsDir, runId) : null);
       if (!orch) return json(res, 404, { error: '找不到指定的全自动运行记录' });
+      if (action === 'source' && req.method === 'GET') {
+        const query = new URL(req.url, 'http://' + localHost).searchParams;
+        try {
+          return json(res, 200, await previewSource(orch, query.get('task'), query.get('index')));
+        } catch {
+          return json(res, 404, { error: '未找到可预览的任务源码' });
+        }
+      }
       if (!action && req.method === 'GET') return json(res, 200, orch.getSnapshot());
       if (action === 'pause' && req.method === 'POST') { orch.pause(); return json(res, 200, orch.getSnapshot()); }
       if (action === 'resume' && req.method === 'POST') { orch.resume(); return json(res, 200, orch.getSnapshot()); }

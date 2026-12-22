@@ -1048,11 +1048,63 @@ function taskCard(task, full = false, interactive = false, affectedIds = new Set
     const added = arrangement.edges.filter(edge => edge.to === task.id && !task.inputs.includes(edge.artifact));
     if (added.length) addSpec('编排补齐输入', added.map(edge => edge.artifact).join('、'));
     card.append(specs);
+    appendWorkspacePreview(card, task.id);
     if (task.test) card.append(...taskCases(task));
   }
   return card;
 }
 
+function appendWorkspacePreview(card, id) {
+  const state = autoPanel.getState();
+  if (!state || result?.runId !== state.runId) return;
+  const rec = state.taskRecords?.[id];
+  const files = id === 'T0' ? state.frozenContract.contractFiles.map(f => f.path)
+    : id === 'T' + (state.tasks.length + 1) ? state.integrationFiles : rec?.files;
+  if (!files?.length) return;
+
+  const section = element('section', '', 'workspace-preview');
+  section.append(element('strong', '工作区文件'));
+  const tests = rec?.selfTest ? [rec.selfTest] : rec || id === 'T0' ? [] : state.testSuites;
+  const messages = [...(rec?.staticCheck?.errors ?? [])];
+  if (rec?.staticCheck?.status === 'passed') section.append(element('span', '静态检查通过'));
+  if (rec && !tests.length) section.append(element('span', '自检未执行'));
+  for (const suite of tests) {
+    section.append(element('span', `${suite.suiteName || '自检'} · ${suite.passed}/${suite.total} · exit ${suite.exitCode}`));
+    if (suite.status !== 'passed') messages.push(suite.stderr || suite.failures || suite.stdout);
+  }
+  if (messages.length) section.append(element('pre', messages.join('\n')));
+  files.forEach((path, index) => {
+    const button = element('button', path, 'task-link');
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      clearTimeout(codeTimer);
+      const label = codeDialog.querySelector('.code-badge');
+      const code = byId('code-content');
+      byId('code-dialog-title').textContent = path;
+      label.textContent = state.runId + ' · ' + id;
+      code.textContent = '正在读取工作区文件…';
+      codeDialog.showModal();
+      const query = new URLSearchParams({ task: id, index });
+      const request = ++previewRequest;
+      try {
+        const response = await fetch(`${apiBase}/api/auto/runs/${state.runId}/source?${query}`);
+        const data = await response.json();
+        if (request !== previewRequest) return;
+        if (!response.ok || data.path !== path) throw new Error(data.error || '文件清单已变化，请重新打开');
+        code.textContent = data.content;
+        if (data.truncated) label.textContent += ' · 仅显示前 128000 字符';
+        codeViewer.scrollTo(0, 0);
+        codeHScroll?.sync();
+      } catch (error) {
+        if (request === previewRequest) code.textContent = error.message;
+      }
+    });
+    section.append(button);
+  });
+  card.append(section);
+}
+
+let previewRequest = 0;
 let codeTimer;
   const codeDialog = byId('code-dialog');
   const codeViewer = byId('code-viewer');
@@ -1064,6 +1116,9 @@ let codeTimer;
   });
 
 byId('gen-code').addEventListener('click', () => {
+  ++previewRequest;
+  byId('code-dialog-title').textContent = '后端代码示例';
+  codeDialog.querySelector('.code-badge').textContent = '内置展示片段 · 待适配与验证';
   const projectName = result ? result.plan.project : '当前项目';
   const codeStr = `
 // 任务：${projectName} - 核心后端接口与数据模型
@@ -1896,7 +1951,13 @@ function render() {
   if (active === 'tasks') listTasks(affectedIds);
   if (active === 'graph') showGraph(tasks, affectedIds);
   if (active === 'rounds') showRounds(tasks, affectedIds);
-  if (active === 'execution') monitor.renderExecution(view);
+  if (active === 'execution') {
+    monitor.renderExecution(view);
+    for (const { id } of result.plan.tasks) {
+      const card = byId('execution-' + id);
+      if (card) appendWorkspacePreview(card, id);
+    }
+  }
   if (active === 'topology') renderTopologyView(view, autoPanel.getState());
   if (active === 'quality') renderQualityView(view, autoPanel.getState());
 }
@@ -2014,6 +2075,7 @@ const autoPanel = createAutoPanel(byId('auto-bar'), {
       mode: 'live',
       model: state.budget?.model || 'deepseek-flash',
       spec: spec.value,
+      runId: state.runId,
       plan: projected.plan,
     };
     arrangement = projected.arrangement;
@@ -2031,6 +2093,7 @@ const autoPanel = createAutoPanel(byId('auto-bar'), {
     render();
   },
 });
+if (!directFile) void autoPanel.refresh();
 if (routerPanel.wasOpen()) selectWorkspace('router');
 example.value = '0';
 syncCustomSelect(example);

@@ -16,9 +16,27 @@ import { findBrowserExecutable, launchHeadlessBrowser } from '../case/verify/bro
 import { runBrowserVisualSuite } from '../lib/runtime/verification-runner.mjs';
 
 const scratch = await mkdtemp(join(tmpdir(), 'se-wf-full-e2e-'));
-const server = spawn(process.execPath, ['server.mjs'], {
+// This fixture deliberately fails at review. Only model responses are stubbed:
+// the SSE feed, on-disk write, child test process and browser are real.
+function previewFixture() {
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (url !== 'https://api.deepseek.com/chat/completions') return fetch(url, init);
+    if (init.headers.Authorization !== 'Bearer preview-fixture') throw new Error('unexpected provider call');
+    const task = JSON.parse(JSON.parse(init.body).messages[1].content).task_spec;
+    if (!task && JSON.parse(init.body).response_format) return new Response(null, { status: 403 });
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const files = task ? [
+      { path: 'src/item.mjs', content: 'export const increment = x => x + 1;' },
+      { path: 'src/item.test.mjs', content: "import test from 'node:test'; import assert from 'node:assert/strict'; import {increment} from './item.mjs'; test('AC-01 increment', () => assert.equal(increment(2), 3));" },
+    ] : [{ path: 'src/contracts/shared.mjs', content: 'export const version = 1;' }];
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ files }) } }] });
+  };
+}
+const server = spawn(process.execPath, ['--input-type=module', '-e',
+  '(' + previewFixture.toString() + ')(); await import("./server.mjs")'], {
   windowsHide: true,
-  env: { ...process.env, SE_WORKFLOW_PORT: '0', DEEPSEEK_API_KEY: '' },
+  env: { ...process.env, SE_WORKFLOW_PORT: '0', SE_WORKFLOW_RUNS_DIR: join(scratch, 'runs'), DEEPSEEK_API_KEY: '' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 const closed = once(server, 'close');
@@ -39,6 +57,32 @@ try {
     const specText = await page.evaluate('document.querySelector("#spec").value');
     assert.match(specText, /RET-001/);
     assert.equal(await page.evaluate('document.querySelector("#workspace-auto")'), null);
+    assert.deepEqual(page.getTelemetry().pageErrors, []);
+  });
+  const sample = await fetch(url + 'api/auto/runs', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey: 'preview-fixture', specText: '# 预览回归\n\n### M1 数量\n提供自增函数。\n- AC-01 输入数字加一。' }),
+  }).then(r => r.json());
+  await browser.withPage({ url, width: 1440, height: 900, waitForSelector: '#auto-run-select option:checked' }, async page => {
+    const select = 'document.querySelector("#auto-run-select")';
+    await page.waitFor(`${select}.options.length > 1`);
+    await page.evaluate(`${select}.value = "${sample.runId}"; ${select}.dispatchEvent(new Event('change'))`);
+    await page.waitFor(`${select}.selectedOptions[0].textContent.includes("running")`);
+    await page.waitFor(`${select}.selectedOptions[0].textContent.includes("预览回归 · failed")`);
+    await page.waitForSelector('#node-T1');
+    await page.evaluate('document.querySelector("#node-T1").click()');
+    const preview = '#floating-inspector .workspace-preview';
+    await page.waitForSelector(preview);
+    assert.match(await page.evaluate(`document.querySelector('${preview}').innerText`), /自检 · 1\/1 · exit 0/);
+    await page.evaluate(`document.querySelector('${preview} button').click()`);
+    await page.waitFor('document.querySelector("#code-content").textContent.includes("export const increment")');
+    await page.evaluate('document.querySelector("#close-code-btn").click()');
+    await page.evaluate(`document.querySelector('[data-view="execution"]').click()`);
+    await page.waitForSelector('#execution-T1 .workspace-preview');
+    await page.evaluate('document.querySelector("#execution-T1 .workspace-preview button:last-child").click()');
+    await page.waitFor('document.querySelector("#code-content").textContent.includes("increment(2)")');
+    const denied = await fetch(url + 'api/auto/runs/' + sample.runId + '/source?task=T1&index=../../server.mjs');
+    assert.equal(denied.status, 404);
     assert.deepEqual(page.getTelemetry().pageErrors, []);
   });
   await browser.close();

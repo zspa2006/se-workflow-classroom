@@ -289,9 +289,28 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
     }
   }
 
+  const finished = status => ['delivered', 'failed', 'aborted'].includes(status);
+  function runLabel(run) {
+    const project = run.frozenContract?.project || run.project || (finished(run.status) ? '规格未冻结' : '解析中');
+    return `${run.runId} · ${project} · ${run.status}`;
+  }
+
+  function syncOption(state) {
+    let option = [...runSelect.options].find(item => item.value === state.runId);
+    if (!option) {
+      option = new Option('', state.runId);
+      runSelect.add(option, 1);
+    }
+    option.textContent = runLabel(state);
+    runSelect.value = state.runId;
+  }
+
   function applyState(state) {
     if (!state) return;
     currentState = state;
+    currentRunId = state.runId;
+    syncOption(state);
+    if (finished(state.status)) closeStream();
     barEl.hidden = false;
 
     const active = state.status === 'running';
@@ -341,12 +360,13 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
 
   function connectStream(runId) {
     closeStream();
+    if (finished(currentState?.status)) return;
     currentRunId = runId;
     eventSource = new EventSource(`${apiBase}/api/auto/runs/${encodeURIComponent(runId)}/stream`);
     eventSource.onmessage = ev => {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.state) applyState(msg.state);
+        if (msg.state?.runId === currentRunId) applyState(msg.state);
       } catch {}
     };
   }
@@ -356,24 +376,32 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
       const res = await fetch(`${apiBase}/api/auto/runs`);
       if (!res.ok) return;
       const { runs = [] } = await res.json();
-      runSelect.innerHTML = '<option value="">选择历史运行…</option>' +
-        runs.map(r => `<option value="${esc(r.runId)}" ${r.runId === currentRunId ? 'selected' : ''}>${esc(r.runId)} · ${esc(r.project || '解析中')} · ${esc(r.status)}</option>`).join('');
+      runSelect.replaceChildren(new Option('选择历史运行…', ''), ...runs.map(r => new Option(runLabel(r), r.runId)));
+      if (currentState) syncOption(currentState);
+      else if (runs.length) barEl.hidden = false;
     } catch {}
   }
 
   runSelect?.addEventListener('change', async () => {
     const id = runSelect.value;
-    if (!id) return;
+    if (!id) {
+      runSelect.value = currentRunId || '';
+      return;
+    }
+    closeStream();
+    currentRunId = id;
     lastLoggedId = 0;
     const res = await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(id)}`);
     if (res.ok) {
       const data = await res.json();
+      if (currentRunId !== id) return;
       applyState(data);
       connectStream(id);
     }
   });
 
   async function startFromSpec(specText) {
+    closeStream();
     lastLoggedId = 0;
     const res = await fetch(`${apiBase}/api/auto/runs`, {
       method: 'POST',

@@ -2217,9 +2217,26 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         eventSource = null;
       }
     }
+    const finished = (status) => ["delivered", "failed", "aborted"].includes(status);
+    function runLabel2(run2) {
+      const project = run2.frozenContract?.project || run2.project || (finished(run2.status) ? "\u89C4\u683C\u672A\u51BB\u7ED3" : "\u89E3\u6790\u4E2D");
+      return `${run2.runId} \xB7 ${project} \xB7 ${run2.status}`;
+    }
+    function syncOption(state) {
+      let option = [...runSelect.options].find((item) => item.value === state.runId);
+      if (!option) {
+        option = new Option("", state.runId);
+        runSelect.add(option, 1);
+      }
+      option.textContent = runLabel2(state);
+      runSelect.value = state.runId;
+    }
     function applyState(state) {
       if (!state) return;
       currentState = state;
+      currentRunId = state.runId;
+      syncOption(state);
+      if (finished(state.status)) closeStream();
       barEl.hidden = false;
       const active2 = state.status === "running";
       const paused = state.status === "paused";
@@ -2257,12 +2274,13 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     }
     function connectStream(runId) {
       closeStream();
+      if (finished(currentState?.status)) return;
       currentRunId = runId;
       eventSource = new EventSource(`${apiBase2}/api/auto/runs/${encodeURIComponent(runId)}/stream`);
       eventSource.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data);
-          if (msg.state) applyState(msg.state);
+          if (msg.state?.runId === currentRunId) applyState(msg.state);
         } catch {
         }
       };
@@ -2272,22 +2290,31 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         const res = await fetch(`${apiBase2}/api/auto/runs`);
         if (!res.ok) return;
         const { runs = [] } = await res.json();
-        runSelect.innerHTML = '<option value="">\u9009\u62E9\u5386\u53F2\u8FD0\u884C\u2026</option>' + runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === currentRunId ? "selected" : ""}>${esc(r.runId)} \xB7 ${esc(r.project || "\u89E3\u6790\u4E2D")} \xB7 ${esc(r.status)}</option>`).join("");
+        runSelect.replaceChildren(new Option("\u9009\u62E9\u5386\u53F2\u8FD0\u884C\u2026", ""), ...runs.map((r) => new Option(runLabel2(r), r.runId)));
+        if (currentState) syncOption(currentState);
+        else if (runs.length) barEl.hidden = false;
       } catch {
       }
     }
     runSelect?.addEventListener("change", async () => {
       const id = runSelect.value;
-      if (!id) return;
+      if (!id) {
+        runSelect.value = currentRunId || "";
+        return;
+      }
+      closeStream();
+      currentRunId = id;
       lastLoggedId = 0;
       const res = await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(id)}`);
       if (res.ok) {
         const data = await res.json();
+        if (currentRunId !== id) return;
         applyState(data);
         connectStream(id);
       }
     });
     async function startFromSpec(specText) {
+      closeStream();
       lastLoggedId = 0;
       const res = await fetch(`${apiBase2}/api/auto/runs`, {
         method: "POST",
@@ -6180,10 +6207,59 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       const added = arrangement.edges.filter((edge) => edge.to === task.id && !task.inputs.includes(edge.artifact));
       if (added.length) addSpec("\u7F16\u6392\u8865\u9F50\u8F93\u5165", added.map((edge) => edge.artifact).join("\u3001"));
       card.append(specs);
+      appendWorkspacePreview(card, task.id);
       if (task.test) card.append(...taskCases(task));
     }
     return card;
   }
+  function appendWorkspacePreview(card, id) {
+    const state = autoPanel.getState();
+    if (!state || result?.runId !== state.runId) return;
+    const rec = state.taskRecords?.[id];
+    const files = id === "T0" ? state.frozenContract.contractFiles.map((f) => f.path) : id === "T" + (state.tasks.length + 1) ? state.integrationFiles : rec?.files;
+    if (!files?.length) return;
+    const section = element2("section", "", "workspace-preview");
+    section.append(element2("strong", "\u5DE5\u4F5C\u533A\u6587\u4EF6"));
+    const tests = rec?.selfTest ? [rec.selfTest] : rec || id === "T0" ? [] : state.testSuites;
+    const messages = [...rec?.staticCheck?.errors ?? []];
+    if (rec?.staticCheck?.status === "passed") section.append(element2("span", "\u9759\u6001\u68C0\u67E5\u901A\u8FC7"));
+    if (rec && !tests.length) section.append(element2("span", "\u81EA\u68C0\u672A\u6267\u884C"));
+    for (const suite of tests) {
+      section.append(element2("span", `${suite.suiteName || "\u81EA\u68C0"} \xB7 ${suite.passed}/${suite.total} \xB7 exit ${suite.exitCode}`));
+      if (suite.status !== "passed") messages.push(suite.stderr || suite.failures || suite.stdout);
+    }
+    if (messages.length) section.append(element2("pre", messages.join("\n")));
+    files.forEach((path, index) => {
+      const button2 = element2("button", path, "task-link");
+      button2.type = "button";
+      button2.addEventListener("click", async () => {
+        clearTimeout(codeTimer);
+        const label = codeDialog.querySelector(".code-badge");
+        const code = byId("code-content");
+        byId("code-dialog-title").textContent = path;
+        label.textContent = state.runId + " \xB7 " + id;
+        code.textContent = "\u6B63\u5728\u8BFB\u53D6\u5DE5\u4F5C\u533A\u6587\u4EF6\u2026";
+        codeDialog.showModal();
+        const query = new URLSearchParams({ task: id, index });
+        const request = ++previewRequest;
+        try {
+          const response = await fetch(`${apiBase}/api/auto/runs/${state.runId}/source?${query}`);
+          const data = await response.json();
+          if (request !== previewRequest) return;
+          if (!response.ok || data.path !== path) throw new Error(data.error || "\u6587\u4EF6\u6E05\u5355\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00");
+          code.textContent = data.content;
+          if (data.truncated) label.textContent += " \xB7 \u4EC5\u663E\u793A\u524D 128000 \u5B57\u7B26";
+          codeViewer.scrollTo(0, 0);
+          codeHScroll?.sync();
+        } catch (error) {
+          if (request === previewRequest) code.textContent = error.message;
+        }
+      });
+      section.append(button2);
+    });
+    card.append(section);
+  }
+  var previewRequest = 0;
   var codeTimer;
   var codeDialog = byId("code-dialog");
   var codeViewer = byId("code-viewer");
@@ -6194,6 +6270,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     codeTimer = void 0;
   });
   byId("gen-code").addEventListener("click", () => {
+    ++previewRequest;
+    byId("code-dialog-title").textContent = "\u540E\u7AEF\u4EE3\u7801\u793A\u4F8B";
+    codeDialog.querySelector(".code-badge").textContent = "\u5185\u7F6E\u5C55\u793A\u7247\u6BB5 \xB7 \u5F85\u9002\u914D\u4E0E\u9A8C\u8BC1";
     const projectName = result ? result.plan.project : "\u5F53\u524D\u9879\u76EE";
     const codeStr = `
 // \u4EFB\u52A1\uFF1A${projectName} - \u6838\u5FC3\u540E\u7AEF\u63A5\u53E3\u4E0E\u6570\u636E\u6A21\u578B
@@ -7026,7 +7105,13 @@ export const executeCoreTask = async (req: Request, res: Response) => {
     if (active === "tasks") listTasks(affectedIds);
     if (active === "graph") showGraph(tasks, affectedIds);
     if (active === "rounds") showRounds(tasks, affectedIds);
-    if (active === "execution") monitor.renderExecution(view);
+    if (active === "execution") {
+      monitor.renderExecution(view);
+      for (const { id } of result.plan.tasks) {
+        const card = byId("execution-" + id);
+        if (card) appendWorkspacePreview(card, id);
+      }
+    }
     if (active === "topology") renderTopologyView(view, autoPanel.getState());
     if (active === "quality") renderQualityView(view, autoPanel.getState());
   }
@@ -7184,6 +7269,7 @@ export const executeCoreTask = async (req: Request, res: Response) => {
         mode: "live",
         model: state.budget?.model || "deepseek-flash",
         spec: spec.value,
+        runId: state.runId,
         plan: projected.plan
       };
       arrangement = projected.arrangement;
@@ -7200,6 +7286,7 @@ export const executeCoreTask = async (req: Request, res: Response) => {
       render();
     }
   });
+  if (!directFile) void autoPanel.refresh();
   if (routerPanel.wasOpen()) selectWorkspace("router");
   example.value = "0";
   syncCustomSelect(example);
