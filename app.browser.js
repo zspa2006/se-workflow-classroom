@@ -1985,6 +1985,21 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     failed: "\u5DF2\u505C\u6B62\uFF08\u672A\u901A\u8FC7\u4EA4\u4ED8\u95E8\u7981\uFF09",
     aborted: "\u5DF2\u624B\u52A8\u7EC8\u6B62"
   };
+  function alignAutoPlan(plan) {
+    const gate = plan.tasks.at(-1);
+    if (gate?.output !== "verified_deliverable_zip" || gate.test?.level !== "e2e") return plan;
+    const implementations = new Map(plan.tasks.filter((t) => ["\u524D\u7AEF", "\u540E\u7AEF"].includes(t.role)).map((t) => [t.id, t.output]));
+    for (const t of plan.tasks) {
+      if (t.role !== "\u6D4B\u8BD5") continue;
+      if (t === gate) {
+        t.inputs = [.../* @__PURE__ */ new Set([...t.inputs, ...t.test.targets.map((id) => implementations.get(id)).filter(Boolean)])];
+      } else if (!t.test) {
+        const targets = [...implementations.keys()].filter((id) => t.inputs.includes(implementations.get(id)));
+        if (targets.length) t.test = { level: "e2e", targets };
+      }
+    }
+    return plan;
+  }
   function projectAutoStateToWorkbench(state) {
     const fc = state?.frozenContract;
     if (!fc || !Array.isArray(state.tasks) || !state.tasks.length) return null;
@@ -2037,6 +2052,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       acceptance: "\u5168\u90E8\u81EA\u52A8\u5316\u6D4B\u8BD5\u3001\u53CC\u89C6\u53E3\u89C6\u89C9\u5BA1\u67E5\u4E0E\u5E72\u51C0\u73AF\u5883\u51B7\u542F\u590D\u9A8C\u901A\u8FC7",
       test: { level: "e2e", targets: state.tasks.filter((t) => t.kind !== "verification").map((t) => t.id) }
     });
+    const plan = alignAutoPlan({ project: fc.project, requirements, tasks });
     const dependencies = { [contractTaskId]: [] };
     const edges = [];
     for (const t of state.tasks) {
@@ -2046,7 +2062,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         edges.push({ from: p, to: t.id, artifact: outputByTaskId.get(p) });
       }
     }
-    dependencies[testTaskId] = leafIds.length ? leafIds : [contractTaskId];
+    dependencies[testTaskId] = [.../* @__PURE__ */ new Set([...leafIds, ...tasks.at(-1).test.targets])];
     for (const p of dependencies[testTaskId]) {
       edges.push({ from: p, to: testTaskId, artifact: outputByTaskId.get(p) });
     }
@@ -2062,7 +2078,13 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       edges
     };
     const runtime = {};
-    const mapStageStatus = (s) => s === "done" ? "done" : s === "failed" ? "failed" : s === "running" ? "running" : "pending";
+    const stopped = ["failed", "aborted"].includes(state.status);
+    const mapStageStatus = (s) => {
+      if (s === "done" || s === "failed") return s;
+      if (s !== "running") return "pending";
+      if (stopped) return "failed";
+      return state.status === "paused" ? "waiting" : "running";
+    };
     runtime[contractTaskId] = {
       status: mapStageStatus(state.stages?.contract_freeze?.status),
       attempts: 1,
@@ -2073,20 +2095,20 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       const st = rec?.status || "pending";
       const failedHere = state.status === "failed" && state.currentStage === "review_rework" && (state.stopReason || "").includes(t.id);
       runtime[t.id] = {
-        status: failedHere ? "failed" : st === "done" ? "done" : st === "running" ? "running" : "pending",
+        status: failedHere ? "failed" : mapStageStatus(st),
         attempts: rec?.attempts || 0,
-        notes: rec?.handoff ? [{ action: "complete", note: rec.handoff.summary, time: rec.handoff.handedOffAt }] : []
+        notes: rec?.handoff ? [{ action: "complete", note: String(rec.handoff.summary || "").slice(0, 2e3), time: rec.handoff.handedOffAt || state.startedAt }] : []
       };
     }
     const stage5 = state.stages?.real_testing_integration?.status;
     const stage6 = state.stages?.deploy_deliver?.status;
     runtime[testTaskId] = {
-      status: state.status === "delivered" ? "done" : stage5 === "failed" || stage6 === "failed" ? "failed" : stage5 === "running" || stage6 === "running" ? "running" : "pending",
+      status: state.status === "delivered" ? "done" : stage5 === "failed" || stage6 === "failed" ? "failed" : stage5 === "running" || stage6 === "running" ? mapStageStatus("running") : "pending",
       attempts: stage5 === "pending" ? 0 : 1,
-      notes: state.stopReason ? [{ action: state.status === "delivered" ? "complete" : "fail", note: state.stopReason, time: (/* @__PURE__ */ new Date()).toISOString() }] : []
+      notes: state.stopReason && (stage5 === "failed" || stage6 === "failed") ? [{ action: "fail", note: state.stopReason.slice(0, 2e3), time: state.finishedAt || state.startedAt }] : []
     };
     return {
-      plan: { project: fc.project, requirements, tasks },
+      plan,
       arrangement: arrangement2,
       runtime
     };
@@ -2158,7 +2180,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         <div class="auto-kpi"><span>AC \u9A8C\u6536\u8986\u76D6</span><strong>${m.acPassed ?? 0}/${m.acTotal ?? 0}</strong></div>
         <div class="auto-kpi"><span>\u9010\u6761\u7F3A\u9677\u6838\u9500</span><strong>${ds.closed}/${ds.total} \u5DF2\u5173\u95ED</strong></div>
       </div>
-      <div class="auto-grid">
+      <div class="auto-grid auto-ledger">
         <section class="auto-card">
           <h3>\u9010\u6761\u7F3A\u9677\u6838\u9500\u53F0\u8D26</h3>
           ${defects.length ? `<table class="auto-table"><thead><tr><th>\u7F16\u53F7</th><th>\u7C7B\u578B</th><th>\u8D23\u4EFB</th><th>\u9700\u6C42</th><th>\u72B6\u6001</th><th>\u91CD\u8BD5</th><th>\u63CF\u8FF0</th></tr></thead><tbody>` + defects.map((d) => `<tr>
@@ -2191,8 +2213,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   `;
   }
   function createAutoPanel(barEl, { apiBase: apiBase2 = "", getApiKey = () => "", onState = () => {
-  }, onLog = () => {
-  } } = {}) {
+  }, onClear = () => {
+  }, localOnly: localOnly2 = false, resolveSpec: resolveSpec2 = async () => "" } = {}) {
     if (!barEl) return { startFromSpec: async () => {
     }, refresh() {
     }, hide() {
@@ -2210,7 +2232,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     let currentRunId = null;
     let currentState = null;
     let eventSource = null;
-    let lastLoggedId = 0;
+    let selection = 0;
+    let sourceSpec = "";
+    let starting = false;
     function closeStream() {
       if (eventSource) {
         eventSource.close();
@@ -2240,9 +2264,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       barEl.hidden = false;
       const active2 = state.status === "running";
       const paused = state.status === "paused";
-      pauseBtn.disabled = !active2;
-      resumeBtn.disabled = !paused;
-      abortBtn.disabled = !(active2 || paused);
+      pauseBtn.disabled = localOnly2 || !active2;
+      resumeBtn.disabled = localOnly2 || !paused;
+      abortBtn.disabled = localOnly2 || !(active2 || paused);
       downloadBtn.hidden = !state.archivePath;
       if (state.archivePath) {
         downloadBtn.href = `${apiBase2}/api/auto/runs/${encodeURIComponent(state.runId)}/download`;
@@ -2250,9 +2274,15 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       const topo = state.topologyDecisions?.at(-1);
       const b = state.budget || {};
       statusBanner.textContent = `${statusLabels2[state.status] || state.status}` + (topo ? ` \xB7 ${topo.topology}` : "") + ` \xB7 ${b.totalUsage?.calls ?? 0} \u6B21 / \xA5${(b.totalCostYuan ?? 0).toFixed(4)}`;
-      if (state.stopReason || state.recoveryPoint) {
+      if (state.stopReason || state.recoveryPoint && !active2) {
         stopBox.hidden = false;
-        stopBox.innerHTML = `<strong>\u8BF4\u660E\uFF1A</strong>${esc(state.stopReason || "\u65E0")}` + (state.recoveryPoint ? ` \uFF5C <strong>\u6062\u590D\u70B9\uFF1A</strong>${esc(state.recoveryPoint)}` : "");
+        const reason = state.stopReason || "\u6062\u590D\u70B9";
+        const info = reason + (state.recoveryPoint && !active2 ? "\n\u6062\u590D\u70B9\uFF1A" + state.recoveryPoint : "");
+        if (info.length > 110) {
+          const expanded = stopBox.querySelector("details")?.open && stopBox.dataset.run === state.runId;
+          stopBox.dataset.run = state.runId;
+          stopBox.innerHTML = `<details${expanded ? " open" : ""}><summary>${esc(reason.split("\n")[0].slice(0, 74))} \xB7 \u67E5\u770B\u8BE6\u60C5</summary><pre>${esc(info)}</pre></details>`;
+        } else stopBox.textContent = info;
       } else {
         stopBox.hidden = true;
       }
@@ -2264,96 +2294,139 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         <small>${esc(s.status)}</small>
       </div>
     `).join("");
-      for (const entry of state.logs || []) {
-        if (entry.id > lastLoggedId) {
-          lastLoggedId = entry.id;
-          onLog(entry);
-        }
-      }
-      onState(state);
+      onState(state, sourceSpec);
     }
     function connectStream(runId) {
       closeStream();
       if (finished(currentState?.status)) return;
       currentRunId = runId;
       eventSource = new EventSource(`${apiBase2}/api/auto/runs/${encodeURIComponent(runId)}/stream`);
+      const stream = eventSource;
+      eventSource.onerror = () => {
+        if (eventSource !== stream) return;
+        statusBanner.textContent = "\u5B9E\u65F6\u8FDE\u63A5\u4E2D\u65AD\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u8FD0\u884C\u8BB0\u5F55";
+        if (stream.readyState === EventSource.CLOSED) void refreshRunsList();
+      };
       eventSource.onmessage = (ev) => {
+        if (eventSource !== stream) return;
         try {
           const msg = JSON.parse(ev.data);
           if (msg.state?.runId === currentRunId) applyState(msg.state);
-        } catch {
+        } catch (error) {
+          statusBanner.textContent = "\u5237\u65B0\u8FD0\u884C\u72B6\u6001\u5931\u8D25\uFF1A" + error.message;
         }
       };
     }
-    async function refreshRunsList() {
+    async function refreshRunsList(preferredId = "") {
+      const version = selection;
       try {
         const res = await fetch(`${apiBase2}/api/auto/runs`);
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("\u8BFB\u53D6\u5386\u53F2\u8FD0\u884C\u5931\u8D25");
         const { runs = [] } = await res.json();
+        if (selection !== version && !currentRunId && !runSelect.options.length) preferredId = "";
+        else if (selection !== version) return;
         runSelect.replaceChildren(new Option("\u9009\u62E9\u5386\u53F2\u8FD0\u884C\u2026", ""), ...runs.map((r) => new Option(runLabel2(r), r.runId)));
         if (currentState) syncOption(currentState);
         else if (runs.length) barEl.hidden = false;
-      } catch {
+        const selected2 = preferredId || version === selection && !currentState && runs.find((r) => ["running", "paused"].includes(r.status))?.runId;
+        if (selected2) await selectRun(selected2);
+      } catch (error) {
+        barEl.hidden = false;
+        statusBanner.textContent = "\u8FD0\u884C\u5217\u8868\u4E0D\u53EF\u7528\uFF1A" + error.message;
       }
     }
-    runSelect?.addEventListener("change", async () => {
-      const id = runSelect.value;
-      if (!id) {
-        runSelect.value = currentRunId || "";
-        return;
-      }
+    function detach() {
+      selection++;
       closeStream();
-      currentRunId = id;
-      lastLoggedId = 0;
-      const res = await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(id)}`);
-      if (res.ok) {
+      currentState = currentRunId = null;
+      sourceSpec = "";
+      runSelect.value = "";
+      pauseBtn.disabled = resumeBtn.disabled = abortBtn.disabled = true;
+      stopBox.hidden = downloadBtn.hidden = true;
+      downloadBtn.removeAttribute("href");
+      stagesEl.replaceChildren();
+      statusBanner.textContent = "";
+      barEl.hidden = runSelect.options.length <= 1;
+    }
+    async function selectRun(id) {
+      detach();
+      onClear();
+      if (!id) return;
+      const version = selection;
+      runSelect.value = id;
+      barEl.hidden = false;
+      statusBanner.textContent = "\u6B63\u5728\u8BFB\u53D6\u8FD0\u884C\u8BB0\u5F55\u2026";
+      try {
+        const res = await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(id)}`);
         const data = await res.json();
-        if (currentRunId !== id) return;
+        if (!res.ok || data.runId !== id) throw new Error(data.error || "\u8FD0\u884C\u8BB0\u5F55\u4E0D\u5339\u914D");
+        const original = await resolveSpec2(data);
+        if (selection !== version) return;
+        sourceSpec = original;
         applyState(data);
         connectStream(id);
+      } catch (error) {
+        if (selection !== version) return;
+        runSelect.value = "";
+        statusBanner.textContent = "\u8BFB\u53D6\u5931\u8D25\uFF1A" + error.message;
       }
-    });
-    async function startFromSpec(specText) {
-      closeStream();
-      lastLoggedId = 0;
-      const res = await fetch(`${apiBase2}/api/auto/runs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          specText,
-          apiKey: getApiKey() || void 0,
-          manualDebug: false,
-          limits: {
-            globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
-            roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12))
-          }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "\u542F\u52A8\u5168\u81EA\u52A8\u8FD0\u884C\u5931\u8D25");
-      applyState(data);
-      connectStream(data.runId);
-      await refreshRunsList();
-      return data;
     }
-    pauseBtn?.addEventListener("click", async () => {
-      if (!currentRunId) return;
-      await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/pause`, { method: "POST" });
-    });
-    resumeBtn?.addEventListener("click", async () => {
-      if (!currentRunId) return;
-      await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/resume`, { method: "POST" });
-    });
-    abortBtn?.addEventListener("click", async () => {
-      if (!currentRunId) return;
-      await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/abort`, { method: "POST" });
-    });
+    runSelect.addEventListener("change", () => selectRun(runSelect.value));
+    async function startFromSpec(specText) {
+      if (localOnly2) throw new Error("\u672C\u5730\u67E5\u770B\u6A21\u5F0F\u5DF2\u7981\u7528\u4ED8\u8D39\u8C03\u7528");
+      if (starting) throw new Error("\u6B63\u5728\u542F\u52A8\uFF0C\u8BF7\u52FF\u91CD\u590D\u63D0\u4EA4");
+      starting = true;
+      runSelect.disabled = true;
+      try {
+        const res = await fetch(`${apiBase2}/api/auto/runs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            specText,
+            apiKey: getApiKey() || void 0,
+            manualDebug: false,
+            limits: {
+              globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
+              roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12))
+            }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "\u542F\u52A8\u5168\u81EA\u52A8\u8FD0\u884C\u5931\u8D25");
+        detach();
+        onClear();
+        sourceSpec = specText;
+        applyState(data);
+        connectStream(data.runId);
+        await refreshRunsList();
+        return data;
+      } finally {
+        starting = false;
+        runSelect.disabled = false;
+      }
+    }
+    for (const [button2, action] of [[pauseBtn, "pause"], [resumeBtn, "resume"], [abortBtn, "abort"]]) {
+      button2.addEventListener("click", async () => {
+        if (localOnly2 || !currentRunId || button2.disabled) return;
+        const version = selection;
+        button2.disabled = true;
+        try {
+          const res = await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/${action}`, { method: "POST" });
+          const data = await res.json();
+          if (version !== selection || finished(currentState?.status)) return;
+          if (!res.ok) throw new Error(data.error || "\u670D\u52A1\u672A\u54CD\u5E94");
+          applyState(data);
+        } catch (error) {
+          if (version !== selection) return;
+          button2.disabled = false;
+          statusBanner.textContent = "\u64CD\u4F5C\u5931\u8D25\uFF1A" + error.message;
+        }
+      });
+    }
     return {
       startFromSpec,
       refresh: refreshRunsList,
-      hide() {
-        barEl.hidden = true;
-      },
+      detach,
       getState: () => currentState,
       closeStream
     };
@@ -3482,6 +3555,12 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     structuredEvents = list2.map((event) => ({ ...EVENT_DEFAULTS, ...event }));
     return structuredEvents.length;
   }
+  function resetStructuredEvents() {
+    structuredEvents = [];
+    eventSeq = 0;
+    taskCaseIndex.clear();
+    taskMetaIndex.clear();
+  }
   function buildSummary(events = structuredEvents) {
     const list2 = Array.isArray(events) ? events : [];
     const rollbacks_by_reason = {};
@@ -3550,7 +3629,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     renderCases,
     openPlan,
     refreshExecution,
-    onActivityChange
+    onActivityChange,
+    localOnly: localOnly2 = false
   }) {
     let events = [], runtime = {}, discussion, execFilter = "all";
     let prevExecStates = /* @__PURE__ */ new Map();
@@ -4235,7 +4315,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       }
     }
     function renderExecution(container) {
-      const { plan } = getResult();
+      const { plan, runId, replayRunId } = getResult();
+      const external = Boolean(runId || replayRunId);
       const arrangement2 = getArrangement();
       const tasks = new Map(plan.tasks.map((task) => [task.id, task]));
       const affected = rollbackAffectedIds(plan.tasks, arrangement2, runtime, rollbackTargets);
@@ -4260,7 +4341,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       });
       auto.id = "auto-execute";
       auto.className = "btn-solid";
-      auto.disabled = autoRun ? autoRun.paused : pendingAgents.size > 0 || !plan.tasks.some((t) => eligible(t, arrangement2));
+      auto.disabled = localOnly2 || (autoRun ? autoRun.paused : pendingAgents.size > 0 || !plan.tasks.some((t) => eligible(t, arrangement2)));
       const description = node("div");
       const waitingTests = taskEntries.filter(({ task, state }) => state === "running" && task.role === "\u6D4B\u8BD5" && currentAgentOutput(runtime[task.id])?.stage === "script").map((e) => e.task.id);
       const message = node("strong", autoRun ? autoRun.paused ? "\u7B49\u5F85\u672C\u6B21\u8BF7\u6C42\u7ED3\u675F\uFF0C\u4E0D\u518D\u6D3E\u53D1\u3002" : "\u81EA\u52A8\u6267\u884C\u4E2D \xB7 " + filterCounts.done + "/" + plan.tasks.length + " \u5DF2\u4EA4\u4ED8" : autoMessage || "\u6709\u7A7A\u4F4D\u5C31\u6D3E\u53D1\u5DF2\u5C31\u7EEA\u7684\u4EFB\u52A1");
@@ -4276,7 +4357,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       if (drafts.length) description.append(node("p", "\u8349\u7A3F\u5F85\u590D\u6838\uFF1A" + drafts.join("\u3001"), "hint"));
       if (waitingTests.length) description.append(node("p", "\u5F85\u5B9E\u6D4B\uFF1A" + waitingTests.join("\u3001"), "hint"));
       panel.append(description, auto);
-      container.append(panel);
+      if (external) {
+        container.append(node("p", runId ? "\u5168\u81EA\u52A8\u8FD0\u884C\u8BB0\u5F55 \xB7 \u53EA\u8BFB\u3002\u70B9\u51FB\u4E0B\u65B9\u6587\u4EF6\u540D\u67E5\u770B\u5B9E\u9645\u6E90\u7801\u548C\u81EA\u68C0\u7ED3\u679C\u3002" : "\u79BB\u7EBF\u56DE\u653E \xB7 \u53EA\u8BFB\u3002\u9009\u62E9\u672C\u673A\u5386\u53F2\u8FD0\u884C\u53EF\u67E5\u770B\u5DE5\u4F5C\u533A\u6E90\u7801\u3002", "hint"));
+      } else container.append(panel);
       const toolbar = node("div", "", "exec-toolbar");
       const filters = node("div", "", "exec-filters");
       filters.setAttribute("aria-label", "\u6309\u4EFB\u52A1\u72B6\u6001\u7B5B\u9009");
@@ -4303,8 +4386,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         await Promise.all(available.slice(0, Math.max(0, arrangement2.capacity - pendingAgents.size)).map((id) => callNodeAgent(tasks.get(id))));
       });
       batch.className = "btn-ai";
-      batch.disabled = Boolean(autoRun) || pendingAgents.size >= arrangement2.capacity || !filterCounts.ready;
-      toolbar.append(filters, batch);
+      batch.disabled = localOnly2 || Boolean(autoRun) || pendingAgents.size >= arrangement2.capacity || !filterCounts.ready;
+      toolbar.append(filters);
+      if (!external) toolbar.append(batch);
       container.append(toolbar);
       const visibleEntries = taskEntries.filter(({ state }) => {
         if (execFilter === "all") return true;
@@ -4361,7 +4445,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         }
         if (state === "ready" && pending.length) nextTips.ready = "\u53EF\u51C6\u5907\u8349\u7A3F\uFF0C\u524D\u7F6E\u5B9E\u6D4B\u6216\u590D\u6838\u672A\u5B8C\u6210\u3002";
         if (task.role === "\u6D4B\u8BD5" && state === "done") nextTips.done = "\u5DF2\u8BB0\u5F55\u5B9E\u6D4B\u7ED3\u679C\uFF1A" + runtime[task.id].notes.findLast((n) => n.action === "complete")?.note;
-        if (nextTips[state]) {
+        if (!external && nextTips[state]) {
           const tip = node("p", nextTips[state], "exec-next-tip");
           tip.dataset.state = state;
           card.append(tip);
@@ -4412,7 +4496,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
           card.append(outputBox);
         }
         const allowed = { ready: ["start"], running: ["ask", "fail", "complete"], waiting: ["answer"], failed: ["retry"] }[state] || [];
-        if (allowed.length) {
+        if (!external && allowed.length) {
           const label = node("label", task.role === "\u6D4B\u8BD5" ? "\u5904\u7406\u8BF4\u660E\uFF0F\u5B9E\u9645\u6D4B\u8BD5\u7ED3\u679C" : "\u5904\u7406\u8BF4\u660E\uFF0F\u4EA4\u4ED8\u7269\u4F4D\u7F6E");
           const note = node("textarea");
           note.rows = 2;
@@ -4429,7 +4513,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
               if (!isBusy() && await ready() && getResult()?.plan === plan) await callNodeAgent(task);
             });
             invoke.className = "btn-ai";
-            invoke.disabled = Boolean(autoRun) || inFlight || pendingAgents.size >= arrangement2.capacity;
+            invoke.disabled = localOnly2 || Boolean(autoRun) || inFlight || pendingAgents.size >= arrangement2.capacity;
             actions.append(invoke);
           }
           for (const action of allowed) {
@@ -4625,8 +4709,15 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       getRuntime() {
         return runtime;
       },
-      syncExternalRuntime(nextRuntime) {
+      syncExternalRuntime(nextRuntime, logs) {
         runtime = nextRuntime || {};
+        events = logs.map((entry) => ({
+          time: entry.at,
+          stage: entry.stage || "\u5168\u81EA\u52A8",
+          status: entry.actor || "system",
+          message: entry.message
+        }));
+        renderActivity();
       },
       reset() {
         events = [];
@@ -5147,6 +5238,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   // app.mjs
   var byId = (id) => document.getElementById(id);
   var directFile = location.protocol === "file:";
+  var localOnly = /^#local(?:\/|$)/.test(location.hash);
+  var localRun = localOnly && location.hash.match(/^#local\/(run-[a-f0-9]{8})$/)?.[1];
   var apiBase = directFile ? "http://127.0.0.1:8765" : "";
   var spec = byId("spec");
   var inputMode = byId("input-mode");
@@ -5382,6 +5475,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   var monitor = createObservability({
     request: requestStage,
     ready: ensureReady,
+    localOnly,
     getResult: () => result,
     getArrangement: () => arrangement,
     download: downloadFile,
@@ -5481,6 +5575,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     return inputMode.value === "idea" ? "\u4EA7\u54C1\u60F3\u6CD5" : "\u8BBE\u8BA1\u89C4\u683C";
   }
   function runLabel() {
+    if (localOnly) return "\u672C\u5730\u67E5\u770B \xB7 \u5DF2\u7981\u7528\u4ED8\u8D39\u8C03\u7528";
     if (!byId("auto-manual-debug")?.checked) return "\u4E00\u952E\u5168\u81EA\u52A8\u5F00\u53D1\u4E0E\u4EA4\u4ED8";
     if (inputMode.value === "design") return draft ? "\u7EE7\u7EED\u751F\u6210\u6D4B\u8BD5\u65B9\u6848" : "\u8FD0\u884C\u4EFB\u52A1\u7F16\u6392";
     if (pipeline?.requirements && !pipeline.testPlan) return "\u7EE7\u7EED\u5B8C\u6574\u6D41\u7A0B";
@@ -5522,6 +5617,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     observer?.disconnect();
   }
   function changeSpec(preserveDiscussion = false) {
+    autoPanel.detach();
+    clearProjection();
     result = void 0;
     pipeline = void 0;
     draft = void 0;
@@ -5564,6 +5661,11 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   });
   function renderConnection() {
     const connection = byId("connection");
+    if (localOnly) {
+      connection.textContent = "\u672C\u5730\u67E5\u770B \xB7 \u4E0D\u8C03\u7528\u6A21\u578B";
+      connection.classList.add("ready");
+      return;
+    }
     if (!apiStatus) {
       connection.textContent = "\u751F\u6210\u670D\u52A1\u672A\u8FDE\u63A5";
       connection.classList.remove("ready");
@@ -5609,6 +5711,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   function lock(value) {
     busy = value;
     for (const control of [spec, inputMode, example, capacity, file, replay, run]) control.disabled = value;
+    run.disabled = value || localOnly || ["running", "paused"].includes(autoPanel.getState()?.status);
+    capacity.disabled = value || Boolean(result?.runId);
+    byId("auto-run-select").disabled = value;
     syncCustomSelect(inputMode);
     syncCustomSelect(capacity);
     syncCustomSelect(example);
@@ -5616,6 +5721,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     setRunLabel(value ? "\u6B63\u5728\u751F\u6210\u2026" : runLabel());
   }
   async function requestStage(endpoint, body, track = true) {
+    if (localOnly) throw new Error("\u672C\u5730\u67E5\u770B\u6A21\u5F0F\u5DF2\u7981\u7528\u6A21\u578B\u8C03\u7528");
     const labels = {
       discussion: "\u8BA8\u8BBA\u63D0\u70BC",
       requirements: "\u60F3\u6CD5 \u2192 \u9700\u6C42\u89C4\u683C",
@@ -5711,6 +5817,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     monitor.log("\u5B9E\u73B0\u9636\u6BB5\u7F16\u6392", "\u5B8C\u6210", result.plan.tasks.length + " \u9879\u7F16\u7801\u3001\u6D4B\u8BD5\u3001\u8BC4\u5BA1\u4E0E\u8BBE\u8BA1\u4EFB\u52A1\uFF0C" + arrangement.rounds.length + " \u4E2A\u6267\u884C\u6279\u6B21");
   }
   async function ensureReady() {
+    if (localOnly) return false;
     if (!apiStatus) await checkStatus();
     if (busy) return false;
     if (!apiStatus) {
@@ -5725,28 +5832,34 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   }
   run.addEventListener("click", async () => {
     if (busy) return;
-    if (spec.value.trim().length < 15) {
-      byId("input-error").textContent = "\u8BF7\u8F93\u5165\u81F3\u5C11 15 \u5B57\u7684" + modeLabel() + "\u3002";
+    const automatic = !byId("auto-manual-debug").checked;
+    if (automatic && ![byId("auto-global-budget"), byId("auto-round-calls")].every((input) => input.reportValidity())) return;
+    const minimum = automatic ? 20 : 15;
+    if (spec.value.trim().length < minimum) {
+      byId("input-error").textContent = "\u8BF7\u8F93\u5165\u81F3\u5C11 " + minimum + " \u5B57\u7684" + modeLabel() + "\u3002";
       spec.focus();
       return;
     }
     if (!await ensureReady()) return;
+    byId("input-error").textContent = "";
+    if (automatic) {
+      lock(true);
+      try {
+        await autoPanel.startFromSpec(spec.value);
+      } catch (error) {
+        byId("input-error").textContent = "\u542F\u52A8\u5168\u81EA\u52A8\u6267\u884C\u5931\u8D25\uFF1A" + error.message;
+      } finally {
+        lock(false);
+      }
+      return;
+    }
+    autoPanel.detach();
     if (result) {
       pipeline = void 0;
       chainView = "idea";
       result = void 0;
       monitor.resetRuntime();
     }
-    byId("input-error").textContent = "";
-    if (!byId("auto-manual-debug")?.checked) {
-      try {
-        await autoPanel.startFromSpec(spec.value);
-      } catch (error) {
-        byId("input-error").textContent = "\u542F\u52A8\u5168\u81EA\u52A8\u6267\u884C\u5931\u8D25\uFF1A" + error.message;
-      }
-      return;
-    }
-    autoPanel.hide();
     lock(true);
     try {
       if (inputMode.value === "idea") {
@@ -5780,6 +5893,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         pipeline: chain,
         observation,
         testPlan,
+        runId,
+        replayRunId,
+        runStatus,
         events: exportedEvents = []
       } = JSON.parse(await chosen.text());
       if (busy) return;
@@ -5788,7 +5904,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         throw new Error("\u8BF7\u9009\u62E9\u6B64\u5DE5\u4F5C\u53F0\u5BFC\u51FA\u7684 DeepSeek \u7ED3\u679C JSON\u3002");
       }
       let sourceDesign = source;
-      let restoredPlan = plan;
+      const replayId = runId || replayRunId;
+      if (replayId && !/^run-[a-f0-9]{8}$/.test(replayId)) throw new Error("\u5168\u81EA\u52A8\u8FD0\u884C\u7F16\u53F7\u65E0\u6548");
+      let restoredPlan = replayId ? alignAutoPlan(plan) : plan;
       if (chain) {
         validateDesign(chain.design, chain.requirements);
         sourceDesign = designMarkdown(chain.requirements, chain.design);
@@ -5810,7 +5928,17 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       draft = void 0;
       inputMode.value = chain ? "idea" : "design";
       chainView = chain ? "design" : "idea";
-      show({ provider, spec: sourceDesign, plan: restoredPlan, model, generatedAt, pipeline, testPlan, mode: "imported" });
+      show({
+        provider,
+        spec: sourceDesign,
+        plan: restoredPlan,
+        model,
+        generatedAt,
+        pipeline,
+        testPlan,
+        mode: "imported",
+        ...replayId ? { replayRunId: replayId, runStatus } : {}
+      });
       spec.value = input;
       updateInput();
       setRunLabel(runLabel());
@@ -5820,6 +5948,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     }
   });
   function show(data) {
+    autoPanel.detach();
+    clearProjection();
     arrangement = schedule(data.plan, Number(capacity.value));
     result = data;
     selected = "";
@@ -5829,7 +5959,11 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     lastMetricValues = null;
     byId("result-title").textContent = result.plan.project;
     byId("provenance").textContent = (data.mode === "live" ? "\u73B0\u573A\u751F\u6210 \xB7 DeepSeek API" : "\u5DF2\u5BFC\u5165 DeepSeek \u7ED3\u679C") + " \xB7 " + data.model;
-    autoPanel.hide();
+    if (data.replayRunId) {
+      byId("provenance").textContent = "\u79BB\u7EBF\u56DE\u653E \xB7 " + data.replayRunId + " \xB7 " + data.model;
+      if (data.runStatus) byId("provenance").textContent += " \xB7 " + data.runStatus;
+    }
+    if (active === "topology" || active === "quality") active = "graph";
     notice.hidden = true;
     byId("results").hidden = false;
     byId("metrics").hidden = false;
@@ -5839,7 +5973,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
   }
   capacity.addEventListener("change", () => {
     updateInputSummary();
-    if (!result) return;
+    if (!result || result.runId) return;
     arrangement = schedule(result.plan, Number(capacity.value));
     monitor.log("\u91CD\u65B0\u7F16\u6392", "\u5B8C\u6210", "\u6BCF\u6279\u5E76\u884C\u4E0A\u9650 " + capacity.value + "\uFF0C\u5171 " + arrangement.rounds.length + " \u6279");
     render();
@@ -6116,10 +6250,20 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       return { card, numEl, percent };
     };
     const reqTotal = result.plan.requirements.length;
-    const reqMetric = proportionCard(
+    const evidence = result.runId && autoPanel.getState()?.metrics;
+    const reqMetric = evidence?.acTotal ? proportionCard(
+      evidence.acPassed,
+      evidence.acTotal,
+      "AC \u5B9E\u6D4B\u901A\u8FC7\u7387",
+      evidence.acPassed === evidence.acTotal ? "\u5DF2\u901A\u8FC7" : "\u672A\u5B8C\u6210",
+      evidence.acPassed === evidence.acTotal ? "chip-green" : "chip-amber",
+      "metric-fill-green",
+      evidence.acPassed + " / " + evidence.acTotal + " \u6761\u9A8C\u6536\u6807\u51C6\u901A\u8FC7",
+      lastMetricValues?.reqPct
+    ) : proportionCard(
       requirementLinks.size,
       reqTotal,
-      "\u9700\u6C42\u8986\u76D6\u7387",
+      "\u9700\u6C42\u5173\u8054\u7387",
       requirementLinks.size === reqTotal ? "\u5168\u5173\u8054" : "\u8986\u76D6",
       "chip-green",
       "metric-fill-green",
@@ -6139,8 +6283,8 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     const testMetric = proportionCard(
       tested,
       tasks.length,
-      "\u8D28\u68C0\u95ED\u73AF\u7387",
-      "\u5355\u6D4B+\u8BC4\u5BA1",
+      "\u8D28\u68C0\u4EFB\u52A1\u5360\u6BD4",
+      "\u6D4B\u8BD5\u4E0E\u8BC4\u5BA1",
       "chip-amber",
       "metric-fill-amber",
       tested + " / " + tasks.length + " \u9879\u4E3A\u6D4B\u8BD5\u4E0E\u8BC4\u5BA1\u95E8\u7981",
@@ -6270,6 +6414,12 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     codeTimer = void 0;
   });
   byId("gen-code").addEventListener("click", () => {
+    if (result?.runId) {
+      active = "execution";
+      render();
+      view.scrollIntoView({ block: "start" });
+      return;
+    }
     ++previewRequest;
     byId("code-dialog-title").textContent = "\u540E\u7AEF\u4EE3\u7801\u793A\u4F8B";
     codeDialog.querySelector(".code-badge").textContent = "\u5185\u7F6E\u5C55\u793A\u7247\u6BB5 \xB7 \u5F85\u9002\u914D\u4E0E\u9A8C\u8BC1";
@@ -7148,7 +7298,7 @@ export const executeCoreTask = async (req: Request, res: Response) => {
       "# " + plan.project + " \xB7 \u5F00\u53D1\u6267\u884C\u8BA1\u5212",
       "",
       "\u6A21\u578B\uFF1A" + model + "  ",
-      "\u6765\u6E90\uFF1A" + (mode === "live" ? "\u73B0\u573A\u8C03\u7528 DeepSeek API" : "\u5BFC\u5165\u7684 DeepSeek \u7ED3\u679C") + "  ",
+      "\u6765\u6E90\uFF1A" + (result.runId ? "\u5168\u81EA\u52A8\u8FD0\u884C\u8BB0\u5F55 " + result.runId : mode === "live" ? "\u73B0\u573A\u8C03\u7528 DeepSeek API" : "\u5BFC\u5165\u7684 DeepSeek \u7ED3\u679C") + "  ",
       "\u5E76\u884C\u4E0A\u9650\uFF1A" + arrangement.capacity + " \u9879\uFF0F\u6279",
       "",
       "## \u9700\u6C42\u4E0E\u9A8C\u6536",
@@ -7253,27 +7403,78 @@ export const executeCoreTask = async (req: Request, res: Response) => {
   initFloatingInspectorControls();
   var routerPanel = createRouterPanel(byId("router-panel"));
   var lastProjectedRunKey = "";
+  function clearProjection() {
+    lastProjectedRunKey = "";
+    selected = requirementFilter = "";
+    floatDocked = false;
+    capacity.disabled = busy;
+    run.disabled = busy || localOnly;
+    byId("gen-code").querySelector("span").textContent = "\u4EE3\u7801\u793A\u4F8B";
+    if (codeDialog.open) codeDialog.close();
+    ++previewRequest;
+  }
+  async function resolveSpec(state) {
+    const hash = state.frozenContract?.rawSpecHash;
+    if (!hash) return "";
+    const candidates = /* @__PURE__ */ new Set([spec.value, ...examples.map((item) => item.spec)]);
+    for (const text2 of candidates) {
+      if (!text2) continue;
+      const bytes = new TextEncoder().encode(text2.replace(/\r\n/g, "\n").trim());
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      if (Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join("") === hash) return text2;
+    }
+    return "";
+  }
   var autoPanel = createAutoPanel(byId("auto-bar"), {
     apiBase,
-    getApiKey: () => pageKey || "",
-    onLog: (entry) => {
-      monitor.log(entry.stage || "\u5168\u81EA\u52A8", entry.actor || "system", entry.message);
+    localOnly,
+    resolveSpec,
+    getApiKey: () => localOnly ? "" : pageKey || "",
+    onClear() {
+      clearProjection();
+      result = arrangement = pipeline = draft = lastMetricValues = void 0;
+      chainExpanded = false;
+      monitor.reset();
+      resetStructuredEvents();
+      statusMessage("\u7B49\u5F85\u8FD0\u884C\u5DE5\u4F5C\u6D41", "\u8BF7\u9009\u62E9\u5386\u53F2\u8FD0\u884C\u3001\u5BFC\u5165\u7ED3\u679C\u6216\u8F93\u5165\u65B0\u89C4\u683C\u3002");
+      renderChain();
     },
-    onState: (state) => {
+    onState(state, originalSpec) {
+      const projected = projectAutoStateToWorkbench(state);
+      monitor.syncExternalRuntime(projected?.runtime, state.logs || []);
+      run.disabled = busy || localOnly || ["running", "paused"].includes(state.status);
+      if (!projected) {
+        statusMessage("\u5C1A\u672A\u751F\u6210\u4EFB\u52A1\u56FE", state.stopReason || "\u6B63\u5728\u89E3\u6790\u89C4\u683C\u4E0E\u51BB\u7ED3\u5951\u7EA6\uFF0C\u8BF7\u67E5\u770B\u4E0A\u65B9\u9636\u6BB5\u8FDB\u5EA6\u3002");
+      }
       byId("result-title").textContent = state.frozenContract?.project || "\u5168\u81EA\u52A8\u8F6F\u4EF6\u5DE5\u7A0B\u4EA4\u4ED8";
       byId("provenance").textContent = `\u5168\u81EA\u52A8\u7F16\u6392 \xB7 ${state.runId} \xB7 ${state.budget?.model || "deepseek-flash"}`;
-      const projected = projectAutoStateToWorkbench(state);
       if (!projected) return;
+      if (!lastProjectedRunKey) {
+        capacity.disabled = true;
+        if (originalSpec) {
+          inputMode.value = "design";
+          spec.value = originalSpec;
+        }
+        updateInput();
+        byId("gen-code").querySelector("span").textContent = "\u6587\u4EF6\u4E0E\u81EA\u68C0";
+      }
+      const summary = [
+        "# \u5386\u53F2\u8FD0\u884C\u6458\u8981\uFF08\u672A\u4FDD\u5B58\u539F\u59CB\u8BBE\u8BA1\u89C4\u683C\uFF09",
+        projected.plan.project,
+        ...projected.plan.requirements.map((r) => r.text)
+      ].join("\n").slice(0, 4e3);
+      if (!originalSpec) byId("provenance").textContent += " \xB7 \u5DE6\u680F\u4E3A\u72EC\u7ACB\u8F93\u5165\uFF0C\u5BFC\u51FA\u4EC5\u542B\u89C4\u683C\u6458\u8981";
       result = {
         provider: "deepseek",
         mode: "live",
         model: state.budget?.model || "deepseek-flash",
-        spec: spec.value,
+        spec: originalSpec || summary,
+        generatedAt: state.startedAt,
         runId: state.runId,
+        runStatus: state.status,
         plan: projected.plan
       };
       arrangement = projected.arrangement;
-      monitor.syncExternalRuntime(projected.runtime);
       notice.hidden = true;
       byId("results").hidden = false;
       byId("metrics").hidden = false;
@@ -7286,8 +7487,7 @@ export const executeCoreTask = async (req: Request, res: Response) => {
       render();
     }
   });
-  if (!directFile) void autoPanel.refresh();
-  if (routerPanel.wasOpen()) selectWorkspace("router");
+  if (routerPanel.wasOpen() && !localOnly) selectWorkspace("router");
   example.value = "0";
   syncCustomSelect(example);
   spec.value = examples[0].spec;
@@ -7296,5 +7496,16 @@ export const executeCoreTask = async (req: Request, res: Response) => {
   renderRailActivity([]);
   syncTabIndicator();
   changeSpec();
+  if (localOnly) {
+    document.body.classList.add("auto-mode-local");
+    byId("extract-discussion").disabled = true;
+    byId("extract-discussion").title = "\u672C\u5730\u67E5\u770B\u6A21\u5F0F\u5DF2\u7981\u7528\u6A21\u578B\u8C03\u7528";
+    byId("auto-manual-debug").disabled = true;
+    document.querySelector(".request-note").textContent = "\u53EF\u5207\u6362\u5386\u53F2\u8BB0\u5F55\u3001\u9884\u89C8\u6E90\u7801\u6216\u5BFC\u5165\u7ED3\u679C\uFF0C\u4E0D\u4F1A\u542F\u52A8\u6216\u6062\u590D\u4ED8\u8D39\u4EFB\u52A1\u3002";
+  }
+  if (!directFile) void autoPanel.refresh(localRun || "");
+  window.addEventListener("hashchange", () => {
+    if (localOnly || location.hash.startsWith("#local")) location.reload();
+  });
   void checkStatus();
 })();

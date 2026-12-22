@@ -1,10 +1,10 @@
 import { examples } from './examples.mjs';
 import { createRouterPanel } from './router-panel.mjs';
-import { createAutoPanel, projectAutoStateToWorkbench, renderTopologyView, renderQualityView } from './auto-panel.mjs';
+import { alignAutoPlan, createAutoPanel, projectAutoStateToWorkbench, renderTopologyView, renderQualityView } from './auto-panel.mjs';
 import { schedule, taskStage, testLevelLabels } from './workflow.mjs';
 import { validateDesign, validateTaskLinks, validateTestPlan, designMarkdown, designFeedback } from './pipeline.mjs';
 import { createObservability, recordEvent, mergeStructuredEvents, getStructuredEvents, buildSummary,
-  restoreStructuredEvents, EVENT_TYPES, REASON_CODES } from './observability.mjs';
+  resetStructuredEvents, restoreStructuredEvents, EVENT_TYPES, REASON_CODES } from './observability.mjs';
 import { stateLabels, taskState, rollbackScope, rollbackTargets } from './interaction.mjs';
 import { agentForTask, planningAgents } from './agents.mjs';
 import { statusBadge, statusLegend, rollbackAffectedIds } from './status.mjs';
@@ -16,6 +16,9 @@ import { stepSpring, samplePolyline, reducedMotion, animateFlipSlide, animateNum
 
 const byId = id => document.getElementById(id);
 const directFile = location.protocol === 'file:';
+// 本地课堂入口使用 URL 片段，不改变服务端配置，也不向后端传递凭据。
+const localOnly = /^#local(?:\/|$)/.test(location.hash);
+const localRun = localOnly && location.hash.match(/^#local\/(run-[a-f0-9]{8})$/)?.[1];
 const apiBase = directFile ? 'http://127.0.0.1:8765' : '';
 const spec = byId('spec');
 const inputMode = byId('input-mode');
@@ -251,7 +254,7 @@ function updateRightRailContext(inspectingId = '', inspectorEl = null, { floatin
 }
 
 const monitor = createObservability({
-  request: requestStage, ready: ensureReady, getResult: () => result, getArrangement: () => arrangement,
+  request: requestStage, ready: ensureReady, localOnly, getResult: () => result, getArrangement: () => arrangement,
   download: downloadFile, isBusy: () => busy, setBusy: lock,
   renderCases: taskCases, openPlan: () => selectWorkspace('plan', true),
   refreshExecution: () => { if (result && active === 'execution') render(); },
@@ -355,6 +358,7 @@ function modeLabel() {
 }
 
 function runLabel() {
+  if (localOnly) return '本地查看 · 已禁用付费调用';
   if (!byId('auto-manual-debug')?.checked) return '一键全自动开发与交付';
   if (inputMode.value === 'design') return draft ? '继续生成测试方案' : '运行任务编排';
   if (pipeline?.requirements && !pipeline.testPlan) return '继续完整流程';
@@ -400,6 +404,8 @@ function statusMessage(title, body) {
 }
 
 function changeSpec(preserveDiscussion = false) {
+  autoPanel.detach();
+  clearProjection();
   result = undefined;
   pipeline = undefined;
   draft = undefined;
@@ -445,6 +451,11 @@ file.addEventListener('change', async () => {
 
 function renderConnection() {
   const connection = byId('connection');
+  if (localOnly) {
+    connection.textContent = '本地查看 · 不调用模型';
+    connection.classList.add('ready');
+    return;
+  }
   if (!apiStatus) {
     connection.textContent = '生成服务未连接';
     connection.classList.remove('ready');
@@ -491,6 +502,9 @@ byId('key-form').addEventListener('submit', event => {
 function lock(value) {
   busy = value;
   for (const control of [spec, inputMode, example, capacity, file, replay, run]) control.disabled = value;
+  run.disabled = value || localOnly || ['running', 'paused'].includes(autoPanel.getState()?.status);
+  capacity.disabled = value || Boolean(result?.runId);
+  byId('auto-run-select').disabled = value;
   syncCustomSelect(inputMode);
   syncCustomSelect(capacity);
   syncCustomSelect(example);
@@ -499,6 +513,7 @@ function lock(value) {
 }
 
 async function requestStage(endpoint, body, track = true) {
+  if (localOnly) throw new Error('本地查看模式已禁用模型调用');
   const labels = {discussion:'讨论提炼',requirements:'想法 → 需求规格',design:'需求 → 设计规格',
     decompose:'设计 → 开发任务分解', 'test-plan':'测试方案 → 实现任务集'};
   const label = labels[endpoint] || endpoint;
@@ -582,6 +597,7 @@ async function runImplementation(source) {
 }
 
 async function ensureReady() {
+  if (localOnly) return false;
   if (!apiStatus) await checkStatus();
   if (busy) return false;
   if (!apiStatus) {
@@ -597,29 +613,35 @@ async function ensureReady() {
 
 run.addEventListener('click', async () => {
   if (busy) return;
-  if (spec.value.trim().length < 15) {
-    byId('input-error').textContent = '请输入至少 15 字的' + modeLabel() + '。';
+  const automatic = !byId('auto-manual-debug').checked;
+  if (automatic && ![byId('auto-global-budget'), byId('auto-round-calls')].every(input => input.reportValidity())) return;
+  const minimum = automatic ? 20 : 15;
+  if (spec.value.trim().length < minimum) {
+    byId('input-error').textContent = '请输入至少 ' + minimum + ' 字的' + modeLabel() + '。';
     spec.focus();
     return;
   }
   if (!await ensureReady()) return;
+  byId('input-error').textContent = '';
+  // 默认全自动交付模式：直接在中栏启动 6 阶段全自动编排（勾选「人工调试模式」时保留原有手动分步流程）
+  if (automatic) {
+    lock(true);
+    try {
+      await autoPanel.startFromSpec(spec.value);
+    } catch (error) {
+      byId('input-error').textContent = '启动全自动执行失败：' + error.message;
+    } finally {
+      lock(false);
+    }
+    return;
+  }
+  autoPanel.detach();
   if (result) {
     pipeline = undefined;
     chainView = 'idea';
     result = undefined;
     monitor.resetRuntime();
   }
-  byId('input-error').textContent = '';
-  // 默认全自动交付模式：直接在中栏启动 6 阶段全自动编排（勾选「人工调试模式」时保留原有手动分步流程）
-  if (!byId('auto-manual-debug')?.checked) {
-    try {
-      await autoPanel.startFromSpec(spec.value);
-    } catch (error) {
-      byId('input-error').textContent = '启动全自动执行失败：' + error.message;
-    }
-    return;
-  }
-  autoPanel.hide();
   lock(true);
   try {
     if (inputMode.value === 'idea') {
@@ -645,7 +667,7 @@ replay.addEventListener('change', async () => {
   if (!chosen) return;
   try {
     if (chosen.size > 16 * 1024 * 1024) throw new Error('结果文件最多 16 MB。');
-    const {provider, spec: source, plan, model, generatedAt, pipeline: chain, observation, testPlan,
+    const {provider, spec: source, plan, model, generatedAt, pipeline: chain, observation, testPlan, runId, replayRunId, runStatus,
       events: exportedEvents = []} = JSON.parse(await chosen.text());
     if (busy) return;
     const input = chain === undefined ? source : chain?.idea;
@@ -654,7 +676,9 @@ replay.addEventListener('change', async () => {
       throw new Error('请选择此工作台导出的 DeepSeek 结果 JSON。');
     }
     let sourceDesign = source;
-    let restoredPlan = plan;
+    const replayId = runId || replayRunId;
+    if (replayId && !/^run-[a-f0-9]{8}$/.test(replayId)) throw new Error('全自动运行编号无效');
+    let restoredPlan = replayId ? alignAutoPlan(plan) : plan;
     if (chain) {
       validateDesign(chain.design, chain.requirements);
       sourceDesign = designMarkdown(chain.requirements, chain.design);
@@ -676,7 +700,8 @@ replay.addEventListener('change', async () => {
     draft = undefined;
     inputMode.value = chain ? 'idea' : 'design';
     chainView = chain ? 'design' : 'idea';
-    show({provider, spec: sourceDesign, plan: restoredPlan, model, generatedAt, pipeline, testPlan, mode: 'imported'});
+    show({provider, spec: sourceDesign, plan: restoredPlan, model, generatedAt, pipeline, testPlan, mode: 'imported',
+      ...(replayId ? {replayRunId: replayId, runStatus} : {})});
     spec.value = input;
     updateInput();
     setRunLabel(runLabel());
@@ -687,6 +712,8 @@ replay.addEventListener('change', async () => {
 });
 
 function show(data) {
+  autoPanel.detach();
+  clearProjection();
   arrangement = schedule(data.plan, Number(capacity.value));
   result = data;
   selected = '';
@@ -697,7 +724,11 @@ function show(data) {
   byId('result-title').textContent = result.plan.project;
   byId('provenance').textContent =
     (data.mode === 'live' ? '现场生成 · DeepSeek API' : '已导入 DeepSeek 结果') + ' · ' + data.model;
-  autoPanel.hide();
+  if (data.replayRunId) {
+    byId('provenance').textContent = '离线回放 · ' + data.replayRunId + ' · ' + data.model;
+    if (data.runStatus) byId('provenance').textContent += ' · ' + data.runStatus;
+  }
+  if (active === 'topology' || active === 'quality') active = 'graph';
   notice.hidden = true;
   byId('results').hidden = false;
   byId('metrics').hidden = false;
@@ -708,7 +739,7 @@ function show(data) {
 
 capacity.addEventListener('change', () => {
   updateInputSummary();
-  if (!result) return;
+  if (!result || result.runId) return;
   arrangement = schedule(result.plan, Number(capacity.value));
   monitor.log('重新编排', '完成', '每批并行上限 ' + capacity.value + '，共 ' + arrangement.rounds.length + ' 批');
   render();
@@ -969,8 +1000,14 @@ function metrics() {
   };
 
   const reqTotal = result.plan.requirements.length;
-  const reqMetric = proportionCard(
-    requirementLinks.size, reqTotal, '需求覆盖率',
+  const evidence = result.runId && autoPanel.getState()?.metrics;
+  const reqMetric = evidence?.acTotal ? proportionCard(
+    evidence.acPassed, evidence.acTotal, 'AC 实测通过率',
+    evidence.acPassed === evidence.acTotal ? '已通过' : '未完成',
+    evidence.acPassed === evidence.acTotal ? 'chip-green' : 'chip-amber', 'metric-fill-green',
+    evidence.acPassed + ' / ' + evidence.acTotal + ' 条验收标准通过', lastMetricValues?.reqPct,
+  ) : proportionCard(
+    requirementLinks.size, reqTotal, '需求关联率',
     requirementLinks.size === reqTotal ? '全关联' : '覆盖', 'chip-green', 'metric-fill-green',
     requirementLinks.size + ' / ' + reqTotal + ' 需求绑定实现与校验', lastMetricValues?.reqPct,
   );
@@ -980,8 +1017,8 @@ function metrics() {
     parallelTasks + ' / ' + tasks.length + ' 处于多节点并行泳道', lastMetricValues?.parPct,
   );
   const testMetric = proportionCard(
-    tested, tasks.length, '质检闭环率',
-    '单测+评审', 'chip-amber', 'metric-fill-amber',
+    tested, tasks.length, '质检任务占比',
+    '测试与评审', 'chip-amber', 'metric-fill-amber',
     tested + ' / ' + tasks.length + ' 项为测试与评审门禁', lastMetricValues?.testPct,
   );
   const strip = element('div', '', 'metrics-strip');
@@ -1116,6 +1153,12 @@ let codeTimer;
   });
 
 byId('gen-code').addEventListener('click', () => {
+  if (result?.runId) {
+    active = 'execution';
+    render();
+    view.scrollIntoView({block: 'start'});
+    return;
+  }
   ++previewRequest;
   byId('code-dialog-title').textContent = '后端代码示例';
   codeDialog.querySelector('.code-badge').textContent = '内置展示片段 · 待适配与验证';
@@ -1989,7 +2032,7 @@ byId('report').addEventListener('click', () => {
   const lines = [
     '# ' + plan.project + ' · 开发执行计划', '',
     '模型：' + model + '  ',
-    '来源：' + (mode === 'live' ? '现场调用 DeepSeek API' : '导入的 DeepSeek 结果') + '  ',
+    '来源：' + (result.runId ? '全自动运行记录 ' + result.runId : mode === 'live' ? '现场调用 DeepSeek API' : '导入的 DeepSeek 结果') + '  ',
     '并行上限：' + arrangement.capacity + ' 项／批', '',
     '## 需求与验收', '',
   ];
@@ -2059,27 +2102,75 @@ byId('legend-slot')?.replaceChildren(statusLegend(stateLabels));
 initFloatingInspectorControls();
 const routerPanel = createRouterPanel(byId('router-panel'));
 let lastProjectedRunKey = '';
+function clearProjection() {
+  lastProjectedRunKey = '';
+  selected = requirementFilter = '';
+  floatDocked = false;
+  capacity.disabled = busy;
+  run.disabled = busy || localOnly;
+  byId('gen-code').querySelector('span').textContent = '代码示例';
+  if (codeDialog.open) codeDialog.close();
+  ++previewRequest;
+}
+
+async function resolveSpec(state) {
+  const hash = state.frozenContract?.rawSpecHash;
+  if (!hash) return '';
+  const candidates = new Set([spec.value, ...examples.map(item => item.spec)]);
+  for (const text of candidates) {
+    if (!text) continue;
+    const bytes = new TextEncoder().encode(text.replace(/\r\n/g, '\n').trim());
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (Array.from(digest, n => n.toString(16).padStart(2, '0')).join('') === hash) return text;
+  }
+  return '';
+}
+
 const autoPanel = createAutoPanel(byId('auto-bar'), {
-  apiBase,
-  getApiKey: () => pageKey || '',
-  onLog: entry => {
-    monitor.log(entry.stage || '全自动', entry.actor || 'system', entry.message);
+  apiBase, localOnly, resolveSpec,
+  getApiKey: () => localOnly ? '' : pageKey || '',
+  onClear() {
+    clearProjection();
+    result = arrangement = pipeline = draft = lastMetricValues = undefined;
+    chainExpanded = false;
+    monitor.reset();
+    resetStructuredEvents();
+    statusMessage('等待运行工作流', '请选择历史运行、导入结果或输入新规格。');
+    renderChain();
   },
-  onState: state => {
+  onState(state, originalSpec) {
+    const projected = projectAutoStateToWorkbench(state);
+    monitor.syncExternalRuntime(projected?.runtime, state.logs || []);
+    run.disabled = busy || localOnly || ['running', 'paused'].includes(state.status);
+    if (!projected) {
+      statusMessage('尚未生成任务图', state.stopReason || '正在解析规格与冻结契约，请查看上方阶段进度。');
+    }
     byId('result-title').textContent = state.frozenContract?.project || '全自动软件工程交付';
     byId('provenance').textContent = `全自动编排 · ${state.runId} · ${state.budget?.model || 'deepseek-flash'}`;
-    const projected = projectAutoStateToWorkbench(state);
     if (!projected) return;
+    if (!lastProjectedRunKey) {
+      capacity.disabled = true;
+      if (originalSpec) {
+        inputMode.value = 'design';
+        spec.value = originalSpec;
+      }
+      updateInput();
+      byId('gen-code').querySelector('span').textContent = '文件与自检';
+    }
+    const summary = ['# 历史运行摘要（未保存原始设计规格）', projected.plan.project,
+      ...projected.plan.requirements.map(r => r.text)].join('\n').slice(0, 4000);
+    if (!originalSpec) byId('provenance').textContent += ' · 左栏为独立输入，导出仅含规格摘要';
     result = {
       provider: 'deepseek',
       mode: 'live',
       model: state.budget?.model || 'deepseek-flash',
-      spec: spec.value,
+      spec: originalSpec || summary,
+      generatedAt: state.startedAt,
       runId: state.runId,
+      runStatus: state.status,
       plan: projected.plan,
     };
     arrangement = projected.arrangement;
-    monitor.syncExternalRuntime(projected.runtime);
     notice.hidden = true;
     byId('results').hidden = false;
     byId('metrics').hidden = false;
@@ -2093,8 +2184,7 @@ const autoPanel = createAutoPanel(byId('auto-bar'), {
     render();
   },
 });
-if (!directFile) void autoPanel.refresh();
-if (routerPanel.wasOpen()) selectWorkspace('router');
+if (routerPanel.wasOpen() && !localOnly) selectWorkspace('router');
 example.value = '0';
 syncCustomSelect(example);
 spec.value = examples[0].spec;
@@ -2103,4 +2193,15 @@ setRunLabel(runLabel());
 renderRailActivity([]);
 syncTabIndicator();
 changeSpec();
+if (localOnly) {
+  document.body.classList.add('auto-mode-local');
+  byId('extract-discussion').disabled = true;
+  byId('extract-discussion').title = '本地查看模式已禁用模型调用';
+  byId('auto-manual-debug').disabled = true;
+  document.querySelector('.request-note').textContent = '可切换历史记录、预览源码或导入结果，不会启动或恢复付费任务。';
+}
+if (!directFile) void autoPanel.refresh(localRun || '');
+window.addEventListener('hashchange', () => {
+  if (localOnly || location.hash.startsWith('#local')) location.reload();
+});
 void checkStatus();
