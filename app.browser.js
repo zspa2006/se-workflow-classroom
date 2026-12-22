@@ -1887,6 +1887,234 @@
     };
   }
 
+  // auto-panel.mjs
+  function createAutoPanel(root, { apiBase: apiBase2 = "", getApiKey = () => "" } = {}) {
+    if (!root) return { refresh() {
+    } };
+    const specInput = root.querySelector("#auto-spec-input");
+    const fileInput = root.querySelector("#auto-spec-file");
+    const globalBudgetInput = root.querySelector("#auto-global-budget");
+    const roundCallsInput = root.querySelector("#auto-round-calls");
+    const manualDebugInput = root.querySelector("#auto-manual-debug");
+    const startBtn = root.querySelector("#auto-start-btn");
+    const pauseBtn = root.querySelector("#auto-pause-btn");
+    const resumeBtn = root.querySelector("#auto-resume-btn");
+    const abortBtn = root.querySelector("#auto-abort-btn");
+    const downloadBtn = root.querySelector("#auto-download-btn");
+    const runSelect = root.querySelector("#auto-run-select");
+    const statusBanner = root.querySelector("#auto-status-banner");
+    const stopBox = root.querySelector("#auto-stop-box");
+    const stagesEl = root.querySelector("#auto-stages");
+    const metricsEl = root.querySelector("#auto-metrics");
+    const hierarchyEl = root.querySelector("#auto-hierarchy");
+    const dagEl = root.querySelector("#auto-dag");
+    const defectsEl = root.querySelector("#auto-defects");
+    const reworkEl = root.querySelector("#auto-rework");
+    const acMatrixEl = root.querySelector("#auto-ac-matrix");
+    const logsEl = root.querySelector("#auto-logs");
+    let currentRunId = null;
+    let currentState = null;
+    let eventSource = null;
+    const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const statusLabels2 = {
+      idle: "\u5F85\u542F\u52A8",
+      running: "\u5168\u81EA\u52A8\u6267\u884C\u4E2D",
+      paused: "\u5DF2\u6682\u505C\uFF08\u65AD\u70B9\u5DF2\u4FDD\u5B58\uFF09",
+      delivered: "\u9A8C\u6536\u901A\u8FC7 \xB7 \u5DF2\u4EA4\u4ED8",
+      failed: "\u5DF2\u505C\u6B62\uFF08\u672A\u901A\u8FC7\u4EA4\u4ED8\u95E8\u7981\uFF09",
+      aborted: "\u5DF2\u624B\u52A8\u7EC8\u6B62"
+    };
+    function closeStream() {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+    }
+    function render2(state) {
+      currentState = state;
+      if (!state) {
+        statusBanner.textContent = "\u5BFC\u5165\u8BBE\u8BA1\u89C4\u683C\u5E76\u70B9\u51FB\u300C\u4E00\u952E\u5168\u81EA\u52A8\u6267\u884C\u300D\uFF0C\u7CFB\u7EDF\u5C06\u81EA\u4E3B\u5B8C\u6210\u5951\u7EA6\u51BB\u7ED3\u3001\u5F00\u53D1\u3001\u8BC4\u5BA1\u3001\u771F\u5B9E\u6D4B\u8BD5\u3001\u90E8\u7F72\u4E0E\u6253\u5305\u4EA4\u4ED8\u3002";
+        stopBox.hidden = true;
+        pauseBtn.disabled = true;
+        resumeBtn.disabled = true;
+        abortBtn.disabled = true;
+        downloadBtn.hidden = true;
+        return;
+      }
+      const active2 = state.status === "running";
+      const paused = state.status === "paused";
+      pauseBtn.disabled = !active2;
+      resumeBtn.disabled = !paused;
+      abortBtn.disabled = !(active2 || paused);
+      downloadBtn.hidden = !state.archivePath;
+      if (state.archivePath) {
+        downloadBtn.href = `${apiBase2}/api/auto/runs/${encodeURIComponent(state.runId)}/download`;
+      }
+      const topo = state.topologyDecisions?.at(-1);
+      statusBanner.textContent = `\u8FD0\u884C ${state.runId} \xB7 \u72B6\u6001\uFF1A${statusLabels2[state.status] || state.status}` + (topo ? ` \xB7 \u5F53\u524D\u62D3\u6251\uFF1A${topo.topology}` : "");
+      if (state.stopReason || state.recoveryPoint) {
+        stopBox.hidden = false;
+        stopBox.innerHTML = `<strong>\u505C\u6B62/\u72B6\u6001\u8BF4\u660E\uFF1A</strong>${esc(state.stopReason || "\u65E0")}` + (state.recoveryPoint ? `<br><strong>\u6062\u590D\u70B9\uFF1A</strong>${esc(state.recoveryPoint)}` : "");
+      } else {
+        stopBox.hidden = true;
+      }
+      const stageList = Object.values(state.stages || {});
+      stagesEl.innerHTML = stageList.map((s) => `
+      <div class="auto-stage-pill" data-status="${esc(s.status)}">
+        <span class="auto-stage-dot"></span>
+        <span>${esc(s.label)}</span>
+        <small>${esc(s.status)}</small>
+      </div>
+    `).join("");
+      const b = state.budget || {};
+      const m = state.metrics || {};
+      const ds = state.defectSummary || { total: 0, closed: 0, open: 0 };
+      metricsEl.innerHTML = `
+      <div class="auto-kpi"><span>\u6A21\u578B\u8C03\u7528</span><strong>${b.totalUsage?.calls ?? 0} \u6B21\uFF08\u7B2C ${b.roundNumber ?? 1} \u8F6E\uFF09</strong></div>
+      <div class="auto-kpi"><span>\u7D2F\u8BA1\u4F30\u7B97\u8D39\u7528</span><strong>\xA5${(b.totalCostYuan ?? 0).toFixed(4)}</strong></div>
+      <div class="auto-kpi"><span>\u81EA\u52A8\u7EED\u8DD1\u8F6E\u6B21</span><strong>${b.roundRollovers?.length ?? 0} \u6B21</strong></div>
+      <div class="auto-kpi"><span>\u6D4B\u8BD5\u901A\u8FC7\u7387</span><strong>${m.passedTests ?? 0}/${m.totalTests ?? 0} (${m.passRate ?? 0}%)</strong></div>
+      <div class="auto-kpi"><span>AC \u9A8C\u6536\u8986\u76D6</span><strong>${m.acPassed ?? 0}/${m.acTotal ?? 0}</strong></div>
+      <div class="auto-kpi"><span>\u7F3A\u9677\u6838\u9500</span><strong>${ds.closed}/${ds.total} \u5DF2\u5173\u95ED</strong></div>
+    `;
+      const roles3 = state.agentHierarchy || [];
+      hierarchyEl.innerHTML = roles3.map((r) => `
+      <div class="auto-role-card" data-active="${r.active ? "true" : "false"}">
+        <div class="auto-role-head">
+          <strong>${esc(r.name)}</strong>
+          <span>L${r.layer}${r.mergedInto ? ` \u2192 \u5408\u5E76\u81F3 ${esc(r.mergedInto)}` : r.active ? " \xB7 \u6FC0\u6D3B" : " \xB7 \u5F85\u547D"}</span>
+        </div>
+        <p>${esc(r.duty)}</p>
+      </div>
+    `).join("");
+      const waves = state.waves || [];
+      const byId2 = new Map((state.tasks || []).map((t) => [t.id, t]));
+      dagEl.innerHTML = waves.length ? waves.map((w) => `
+        <div class="auto-wave-col">
+          <h4>Wave ${w.wave} ${w.parallel ? "\uFF08\u5E76\u884C\uFF09" : "\uFF08\u4E32\u884C\uFF09"}</h4>
+          ${w.taskIds.map((id) => {
+        const t = byId2.get(id);
+        const rec = state.taskRecords?.[id];
+        const deps = (state.dependencies?.[id] || []).join(", ") || "\u65E0\u524D\u7F6E";
+        return `<div class="auto-task-node" data-status="${esc(rec?.status || "pending")}">
+              <strong>${esc(id)} \xB7 ${esc(t?.title || id)}</strong>
+              <small>\u72B6\u6001\uFF1A${esc(rec?.status || "pending")} \xB7 \u524D\u7F6E\uFF1A${esc(deps)} \xB7 Tier ${rec?.reworkTier ?? 1}</small>
+            </div>`;
+      }).join("")}
+          ${w.serializedDueToConflict?.length ? `<p class="hint">\u5199\u51B2\u7A81\u5C40\u90E8\u4E32\u884C\uFF1A${esc(w.serializedDueToConflict.join("\u3001"))}</p>` : ""}
+        </div>
+      `).join("") : '<p class="hint">\u7B49\u5F85\u8FDB\u5165 WBS \u4E0E\u4F9D\u8D56\u7F16\u6392\u9636\u6BB5\u2026</p>';
+      const defects = state.defects?.items || [];
+      defectsEl.innerHTML = defects.length ? `<table class="auto-table"><thead><tr><th>\u7F16\u53F7</th><th>\u7C7B\u578B</th><th>\u8D23\u4EFB</th><th>\u9700\u6C42</th><th>\u72B6\u6001</th><th>\u91CD\u8BD5</th><th>\u63CF\u8FF0</th></tr></thead><tbody>` + defects.map((d) => `<tr>
+          <td>${esc(d.defect_id)}</td>
+          <td>${esc(d.defect_type)}</td>
+          <td>${esc(d.owner_agent)}</td>
+          <td>${esc((d.requirement_ids || []).join(", ") || "-")}</td>
+          <td><span class="auto-badge" data-status="${esc(d.status)}">${esc(d.status)}</span></td>
+          <td>${d.retry_count}</td>
+          <td>${esc(d.description)}</td>
+        </tr>`).join("") + "</tbody></table>" : '<p class="hint">\u6682\u65E0\u7F3A\u9677\u8BB0\u5F55\u3002</p>';
+      const events = state.rework?.events || [];
+      reworkEl.innerHTML = events.length ? `<ul class="auto-list">${events.slice(-20).reverse().map(
+        (e) => `<li><strong>${esc(e.taskId)}</strong> \xB7 ${esc(e.tierLabel || "")} \xB7 <code>${esc(e.action)}</code>\uFF1A${esc(e.reason || e.note || "")}</li>`
+      ).join("")}</ul>` : '<p class="hint">\u6682\u65E0\u8FD4\u5DE5\u6216\u5347\u7EA7\u8BB0\u5F55\u3002</p>';
+      const matrix = state.testMatrix || [];
+      acMatrixEl.innerHTML = matrix.length ? `<table class="auto-table"><thead><tr><th>AC</th><th>\u6A21\u5757</th><th>\u72B6\u6001</th><th>\u9A8C\u6536\u6807\u51C6</th><th>\u7528\u4F8B\u6570</th></tr></thead><tbody>` + matrix.map((r) => `<tr>
+          <td>${esc(r.acId)}</td>
+          <td>${esc(r.moduleId)}</td>
+          <td><span class="auto-badge" data-status="${esc(r.status)}">${esc(r.status)}</span></td>
+          <td>${esc(r.criterion)}</td>
+          <td>${r.matchedCases?.length ?? 0}</td>
+        </tr>`).join("") + "</tbody></table>" : '<p class="hint">\u7B49\u5F85 Wave 0 \u89E3\u6790\u9A8C\u6536\u77E9\u9635\u2026</p>';
+      const logs = state.logs || [];
+      logsEl.innerHTML = logs.slice(-80).reverse().map(
+        (l) => `<div class="auto-log-line"><time>${esc(l.at.slice(11, 19))}</time> <b>[${esc(l.actor)}]</b> <span>${esc(l.message)}</span></div>`
+      ).join("") || '<p class="hint">\u6682\u65E0\u65E5\u5FD7\u3002</p>';
+    }
+    function connectStream(runId) {
+      closeStream();
+      currentRunId = runId;
+      eventSource = new EventSource(`${apiBase2}/api/auto/runs/${encodeURIComponent(runId)}/stream`);
+      eventSource.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.state) render2(msg.state);
+        } catch {
+        }
+      };
+    }
+    async function refreshRunsList() {
+      try {
+        const res = await fetch(`${apiBase2}/api/auto/runs`);
+        if (!res.ok) return;
+        const { runs = [] } = await res.json();
+        runSelect.innerHTML = '<option value="">\u9009\u62E9\u5386\u53F2\u6216\u8FDB\u884C\u4E2D\u7684\u8FD0\u884C\u2026</option>' + runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === currentRunId ? "selected" : ""}>${esc(r.runId)} \xB7 ${esc(r.project || "\u672A\u547D\u540D")} \xB7 ${esc(r.status)}</option>`).join("");
+      } catch {
+      }
+    }
+    fileInput?.addEventListener("change", async () => {
+      const f = fileInput.files?.[0];
+      if (!f) return;
+      specInput.value = await f.text();
+    });
+    runSelect?.addEventListener("change", async () => {
+      const id = runSelect.value;
+      if (!id) return;
+      const res = await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(id)}`);
+      if (res.ok) {
+        const data = await res.json();
+        render2(data);
+        connectStream(id);
+      }
+    });
+    startBtn?.addEventListener("click", async () => {
+      const specText = specInput.value.trim();
+      if (specText.length < 20) {
+        statusBanner.textContent = "\u8BF7\u5148\u7C98\u8D34\u6216\u5BFC\u5165\u5B8C\u6574\u7684\u8BBE\u8BA1\u89C4\u683C\uFF08\u4E0D\u5C11\u4E8E 20 \u5B57\uFF09\u3002";
+        return;
+      }
+      startBtn.disabled = true;
+      try {
+        const res = await fetch(`${apiBase2}/api/auto/runs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            specText,
+            apiKey: getApiKey() || void 0,
+            manualDebug: Boolean(manualDebugInput?.checked),
+            limits: {
+              globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
+              roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12))
+            }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "\u542F\u52A8\u5168\u81EA\u52A8\u8FD0\u884C\u5931\u8D25");
+        render2(data);
+        connectStream(data.runId);
+        await refreshRunsList();
+      } catch (err) {
+        statusBanner.textContent = "\u542F\u52A8\u5931\u8D25\uFF1A" + err.message;
+      } finally {
+        startBtn.disabled = false;
+      }
+    });
+    pauseBtn?.addEventListener("click", async () => {
+      if (!currentRunId) return;
+      await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/pause`, { method: "POST" });
+    });
+    resumeBtn?.addEventListener("click", async () => {
+      if (!currentRunId) return;
+      await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/resume`, { method: "POST" });
+    });
+    abortBtn?.addEventListener("click", async () => {
+      if (!currentRunId) return;
+      await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/abort`, { method: "POST" });
+    });
+    render2(null);
+    return { refresh: refreshRunsList, closeStream };
+  }
+
   // agents.mjs
   var roles = {
     "\u4EA7\u54C1\u8BBE\u8BA1": { name: "\u8BBE\u8BA1 Agent", duty: "\u68B3\u7406\u63A5\u53E3\u3001\u6570\u636E\u7ED3\u6784\u3001\u7EA6\u675F\u548C\u5F02\u5E38\uFF0C\u4EA4\u4ED8\u53EF\u4F9B\u4E0B\u6E38\u5B9E\u73B0\u7684\u5951\u7EA6\u6587\u6863\u3002" },
@@ -4935,7 +5163,8 @@
   var workspacePanels = {
     plan: byId("workspace"),
     discussion: byId("discussion-panel"),
-    router: byId("router-panel")
+    router: byId("router-panel"),
+    auto: byId("auto-panel")
   };
   function selectWorkspace(name, focus = false) {
     if (name !== "plan") {
@@ -4949,6 +5178,7 @@
     }
     byId("mast-actions").hidden = name === "router";
     routerPanel.setOpen(name === "router");
+    if (name === "auto") autoPanel.refresh();
     syncPillThumb(wsNav);
     if (name === "plan") {
       syncPillThumb(tabBar);
@@ -6705,6 +6935,7 @@ export const executeCoreTask = async (req: Request, res: Response) => {
   byId("legend-slot")?.replaceChildren(statusLegend(stateLabels));
   initFloatingInspectorControls();
   var routerPanel = createRouterPanel(byId("router-panel"));
+  var autoPanel = createAutoPanel(byId("auto-panel"), { apiBase, getApiKey: () => pageKey || "" });
   if (routerPanel.wasOpen()) selectWorkspace("router");
   renderRailActivity([]);
   syncTabIndicator();

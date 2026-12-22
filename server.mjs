@@ -3,6 +3,9 @@ import {compactHandoffs,expandEdits,checkSyntax} from './economy.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { getAsset, isSea } from 'node:sea';
 import { roles, schedule, addTestTasks, serialImplementationChain } from './workflow.mjs';
@@ -11,6 +14,10 @@ import { validateDiscussion } from './interaction.mjs';
 import { agentForTask, validateAgentOutput, validateInspection, contextIds, mergeRevision, testContractIssues,
   reviewReportIssue, FILE_LIMIT, TOTAL_LIMIT } from './agents.mjs';
 import { recordEvent, takeStructuredEvents, EVENT_TYPES, REASON_CODES } from './observability.mjs';
+import { FullAutoOrchestrator } from './lib/orchestration/auto-engine.mjs';
+
+const autoRuns = new Map();
+const autoRunsDir = join(fileURLToPath(new URL('.', import.meta.url)), '.se-workflow-runs');
 
 const portable = isSea();
 const host = '127.0.0.1';
@@ -325,6 +332,88 @@ const server = createServer(async (req, res) => {
     return json(res, 200, {
       model, configured: !fromFile && Boolean(configuredKey),
     });
+  }
+  // ===== 一键全自动编排 API（/api/auto/runs*） =====
+  if (req.url?.startsWith('/api/auto/runs')) {
+    const pathname = req.url.split('?')[0];
+    if (req.method === 'GET' && pathname === '/api/auto/runs') {
+      const runs = [...autoRuns.values()].map(orch => {
+        const snap = orch.getSnapshot();
+        return {
+          runId: snap.runId,
+          project: snap.frozenContract?.project || '解析中',
+          status: snap.status,
+          currentStage: snap.currentStage,
+          startedAt: snap.startedAt,
+          finishedAt: snap.finishedAt,
+          metrics: snap.metrics,
+        };
+      }).reverse();
+      return json(res, 200, { runs });
+    }
+    if (req.method === 'POST' && pathname === '/api/auto/runs') {
+      let body = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 512000) return json(res, 413, { error: '设计规格正文过长' });
+      }
+      let payload;
+      try { payload = JSON.parse(body); } catch { return json(res, 400, { error: '请求 JSON 格式无效' }); }
+      const { specText, apiKey: suppliedKey, limits = {}, manualDebug = false } = payload || {};
+      if (typeof specText !== 'string' || specText.trim().length < 20) {
+        return json(res, 400, { error: '请提供不少于 20 字的设计规格正文' });
+      }
+      const apiKey = suppliedKey || configuredKey;
+      const orch = new FullAutoOrchestrator({
+        baseRunsDir: autoRunsDir,
+        specText,
+        model,
+        apiKey,
+        limits,
+        manualDebug,
+      });
+      autoRuns.set(orch.runId, orch);
+      orch.run().catch(() => {});
+      return json(res, 202, orch.getSnapshot());
+    }
+    const match = pathname.match(/^\/api\/auto\/runs\/([A-Za-z0-9_-]+)(?:\/(stream|pause|resume|abort|download))?$/);
+    if (match) {
+      const [, runId, action] = match;
+      const orch = autoRuns.get(runId);
+      if (!orch) return json(res, 404, { error: '找不到指定的全自动运行记录' });
+      if (!action && req.method === 'GET') return json(res, 200, orch.getSnapshot());
+      if (action === 'pause' && req.method === 'POST') { orch.pause(); return json(res, 200, orch.getSnapshot()); }
+      if (action === 'resume' && req.method === 'POST') { orch.resume(); return json(res, 200, orch.getSnapshot()); }
+      if (action === 'abort' && req.method === 'POST') { orch.abort(); return json(res, 200, orch.getSnapshot()); }
+      if (action === 'stream' && req.method === 'GET') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+        });
+        res.write(`data: ${JSON.stringify({ type: 'init', state: orch.getSnapshot() })}\n\n`);
+        const unsub = orch.subscribe(ev => {
+          if (!res.destroyed) res.write(`data: ${JSON.stringify(ev)}\n\n`);
+        });
+        req.on('close', unsub);
+        return;
+      }
+      if (action === 'download' && req.method === 'GET') {
+        const snap = orch.getSnapshot();
+        if (!snap.archivePath || !existsSync(snap.archivePath)) {
+          return json(res, 404, { error: '交付包尚未生成' });
+        }
+        const buf = await readFile(snap.archivePath);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': `attachment; filename="${runId}-deliverable.zip"`,
+          'Content-Length': buf.length,
+        });
+        return res.end(buf);
+      }
+    }
+    return json(res, 404, { error: '未知的全自动编排接口' });
   }
   if (req.method === 'POST' && routes.has(req.url)) {
     if (!fromFile && req.headers.origin && req.headers.origin !== 'http://' + localHost) {

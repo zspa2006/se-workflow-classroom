@@ -19,6 +19,7 @@ coverage/
 tmp/
 .playwright-mcp/
 case/.work/
+.se-workflow-runs/
 
 # Keep one reproducible verification bundle in the handoff.
 case/records/verification/*
