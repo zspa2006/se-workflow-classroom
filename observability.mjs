@@ -1177,6 +1177,7 @@ export function createObservability({request, ready, adopt, getResult, getArrang
     },
     log, renderExecution,
     getRuntime() { return runtime; },
+    syncExternalRuntime(nextRuntime) { runtime = nextRuntime || {}; },
     reset() { events = []; this.resetRuntime(); discussion = undefined; discussionResult.replaceChildren();
       renderDistill(); renderActivity(); },
     resetRuntime() { lastRound = null; autoRun = null; autoMessage = ''; runtime = {}; execFilter = 'all'; prevExecStates.clear(); suppressExecStagger = false; pendingAgents.clear(); agentErrors.clear(); noteDrafts.clear(); },

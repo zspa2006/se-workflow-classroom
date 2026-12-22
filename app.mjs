@@ -1,6 +1,6 @@
 import { examples } from './examples.mjs';
 import { createRouterPanel } from './router-panel.mjs';
-import { createAutoPanel } from './auto-panel.mjs';
+import { createAutoPanel, projectAutoStateToWorkbench, renderTopologyView, renderQualityView } from './auto-panel.mjs';
 import { schedule, taskStage, testLevelLabels } from './workflow.mjs';
 import { validateDesign, validateTaskLinks, validateTestPlan, designMarkdown, designFeedback } from './pipeline.mjs';
 import { createObservability, recordEvent, mergeStructuredEvents, getStructuredEvents, buildSummary,
@@ -276,7 +276,6 @@ const workspacePanels = {
   plan: byId('workspace'),
   discussion: byId('discussion-panel'),
   router: byId('router-panel'),
-  auto: byId('auto-panel'),
 };
 
 function selectWorkspace(name, focus = false) {
@@ -291,7 +290,6 @@ function selectWorkspace(name, focus = false) {
   }
   byId('mast-actions').hidden = name === 'router';
   routerPanel.setOpen(name === 'router');
-  if (name === 'auto') autoPanel.refresh();
   syncPillThumb(wsNav);
   if (name === 'plan') {
     syncPillThumb(tabBar);
@@ -357,10 +355,12 @@ function modeLabel() {
 }
 
 function runLabel() {
+  if (!byId('auto-manual-debug')?.checked) return '一键全自动开发与交付';
   if (inputMode.value === 'design') return draft ? '继续生成测试方案' : '运行任务编排';
   if (pipeline?.requirements && !pipeline.testPlan) return '继续完整流程';
   return '运行完整流程';
 }
+byId('auto-manual-debug')?.addEventListener('change', () => setRunLabel(runLabel()));
 
 function setRunLabel(text) {
   const label = byId('run-label');
@@ -610,6 +610,16 @@ run.addEventListener('click', async () => {
     monitor.resetRuntime();
   }
   byId('input-error').textContent = '';
+  // 默认全自动交付模式：直接在中栏启动 6 阶段全自动编排（勾选「人工调试模式」时保留原有手动分步流程）
+  if (!byId('auto-manual-debug')?.checked) {
+    try {
+      await autoPanel.startFromSpec(spec.value);
+    } catch (error) {
+      byId('input-error').textContent = '启动全自动执行失败：' + error.message;
+    }
+    return;
+  }
+  autoPanel.hide();
   lock(true);
   try {
     if (inputMode.value === 'idea') {
@@ -687,6 +697,7 @@ function show(data) {
   byId('result-title').textContent = result.plan.project;
   byId('provenance').textContent =
     (data.mode === 'live' ? '现场生成 · DeepSeek API' : '已导入 DeepSeek 结果') + ' · ' + data.model;
+  autoPanel.hide();
   notice.hidden = true;
   byId('results').hidden = false;
   byId('metrics').hidden = false;
@@ -1886,6 +1897,8 @@ function render() {
   if (active === 'graph') showGraph(tasks, affectedIds);
   if (active === 'rounds') showRounds(tasks, affectedIds);
   if (active === 'execution') monitor.renderExecution(view);
+  if (active === 'topology') renderTopologyView(view, autoPanel.getState());
+  if (active === 'quality') renderQualityView(view, autoPanel.getState());
 }
 
 function edgeReason(edge, target) {
@@ -1984,8 +1997,46 @@ for (const id of ['workspace', 'workspace-nav', 'mast-actions', 'flow', 'app-foo
 byId('legend-slot')?.replaceChildren(statusLegend(stateLabels));
 initFloatingInspectorControls();
 const routerPanel = createRouterPanel(byId('router-panel'));
-const autoPanel = createAutoPanel(byId('auto-panel'), { apiBase, getApiKey: () => pageKey || '' });
+let lastProjectedRunKey = '';
+const autoPanel = createAutoPanel(byId('auto-bar'), {
+  apiBase,
+  getApiKey: () => pageKey || '',
+  onLog: entry => {
+    monitor.log(entry.stage || '全自动', entry.actor || 'system', entry.message);
+  },
+  onState: state => {
+    byId('result-title').textContent = state.frozenContract?.project || '全自动软件工程交付';
+    byId('provenance').textContent = `全自动编排 · ${state.runId} · ${state.budget?.model || 'deepseek-flash'}`;
+    const projected = projectAutoStateToWorkbench(state);
+    if (!projected) return;
+    result = {
+      provider: 'deepseek',
+      mode: 'live',
+      model: state.budget?.model || 'deepseek-flash',
+      spec: spec.value,
+      plan: projected.plan,
+    };
+    arrangement = projected.arrangement;
+    monitor.syncExternalRuntime(projected.runtime);
+    notice.hidden = true;
+    byId('results').hidden = false;
+    byId('metrics').hidden = false;
+    byId('exports').hidden = false;
+    // 首次进入依赖图时自动切到原版精美 Canvas「依赖图」视图
+    const runKey = state.runId + ':' + projected.plan.tasks.length;
+    if (lastProjectedRunKey !== runKey) {
+      lastProjectedRunKey = runKey;
+      active = 'graph';
+    }
+    render();
+  },
+});
 if (routerPanel.wasOpen()) selectWorkspace('router');
+example.value = '0';
+syncCustomSelect(example);
+spec.value = examples[0].spec;
+updateInput();
+setRunLabel(runLabel());
 renderRailActivity([]);
 syncTabIndicator();
 changeSpec();

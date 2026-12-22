@@ -1,45 +1,286 @@
 /**
- * 全自动交付工作台面板（与后端 /api/auto/* 真实状态及 SSE 事件流实时同步）。
+ * 全自动编排控制器与原版「规格与编排」UI 适配层：
+ * - 将后端 /api/auto/runs SSE 快照实时投影为原版 plan / arrangement / runtime / monitor.log
+ * - 直接复用原版 Canvas 正交依赖图、光束动画、悬浮检视窗、六态徽章、右栏关键路径与顶栏「运行记录」
+ * - 在原版视图栏扩展「拓扑与契约」与「缺陷与验收」两个同风格视图（信息量不低于 Harnessless）
  */
-export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {}) {
-  if (!root) return { refresh() {} };
 
-  const specInput = root.querySelector('#auto-spec-input');
-  const fileInput = root.querySelector('#auto-spec-file');
-  const globalBudgetInput = root.querySelector('#auto-global-budget');
-  const roundCallsInput = root.querySelector('#auto-round-calls');
-  const manualDebugInput = root.querySelector('#auto-manual-debug');
-  const startBtn = root.querySelector('#auto-start-btn');
-  const pauseBtn = root.querySelector('#auto-pause-btn');
-  const resumeBtn = root.querySelector('#auto-resume-btn');
-  const abortBtn = root.querySelector('#auto-abort-btn');
-  const downloadBtn = root.querySelector('#auto-download-btn');
-  const runSelect = root.querySelector('#auto-run-select');
-  const statusBanner = root.querySelector('#auto-status-banner');
-  const stopBox = root.querySelector('#auto-stop-box');
-  const stagesEl = root.querySelector('#auto-stages');
-  const metricsEl = root.querySelector('#auto-metrics');
-  const hierarchyEl = root.querySelector('#auto-hierarchy');
-  const dagEl = root.querySelector('#auto-dag');
-  const defectsEl = root.querySelector('#auto-defects');
-  const reworkEl = root.querySelector('#auto-rework');
-  const acMatrixEl = root.querySelector('#auto-ac-matrix');
-  const logsEl = root.querySelector('#auto-logs');
+const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+const statusLabels = {
+  idle: '待启动',
+  running: '全自动执行中',
+  paused: '已暂停（断点已保存）',
+  delivered: '验收通过 · 已交付',
+  failed: '已停止（未通过交付门禁）',
+  aborted: '已手动终止',
+};
+
+/**
+ * 将全自动引擎快照映射为原版工作台可直接渲染的 { plan, arrangement, runtime }。
+ */
+export function projectAutoStateToWorkbench(state) {
+  const fc = state?.frozenContract;
+  if (!fc || !Array.isArray(state.tasks) || !state.tasks.length) return null;
+
+  const requirements = (fc.acceptanceCriteria?.length
+    ? fc.acceptanceCriteria.map((ac, i) => ({
+        id: `R${i + 1}`,
+        acId: ac.id,
+        text: `${ac.id} · ${ac.text}`,
+        acceptance: ac.text,
+      }))
+    : [{ id: 'R1', acId: 'AC-01', text: fc.project, acceptance: '按设计规格验收' }]
+  );
+  const reqByAc = new Map(requirements.map(r => [r.acId, r.id]));
+
+  const contractTaskId = 'T0';
+  const tasks = [
+    {
+      id: contractTaskId,
+      title: `Wave 0 契约冻结 · ${fc.specId} v${fc.version}`,
+      role: '产品设计',
+      kind: 'contract',
+      requirements: requirements.map(r => r.id),
+      inputs: [],
+      output: 'frozen_contract_v' + fc.version,
+      acceptance: `冻结共享契约与测试矩阵（SHA-256 ${String(fc.digest || '').slice(0, 12)}）`,
+    },
+  ];
+
+  const outputByTaskId = new Map([[contractTaskId, 'frozen_contract_v' + fc.version]]);
+  for (const t of state.tasks) {
+    outputByTaskId.set(t.id, (t.moduleId || t.id).toLowerCase() + '_artifact');
+  }
+
+  for (const t of state.tasks) {
+    const depIds = state.dependencies?.[t.id] ?? [];
+    const reqIds = (t.acceptanceIds ?? []).map(ac => reqByAc.get(ac)).filter(Boolean);
+    tasks.push({
+      id: t.id,
+      title: t.title,
+      role: t.kind === 'frontend' ? '前端' : t.kind === 'verification' ? '测试' : '后端',
+      requirements: reqIds.length ? reqIds : [requirements[0].id],
+      inputs: [outputByTaskId.get(contractTaskId), ...depIds.map(d => outputByTaskId.get(d)).filter(Boolean)],
+      output: outputByTaskId.get(t.id),
+      acceptance: (t.acceptanceIds ?? []).join('、') || t.title,
+    });
+  }
+
+  // 汇总节点：集成测试与打包交付（连接到尾节点，让依赖图完整闭环）
+  const leafIds = state.tasks
+    .map(t => t.id)
+    .filter(id => !Object.values(state.dependencies || {}).some(deps => deps.includes(id)));
+  const testTaskId = 'T' + (state.tasks.length + 1);
+  tasks.push({
+    id: testTaskId,
+    title: '真实测试、视觉审查与干净打包交付',
+    role: '测试',
+    requirements: requirements.map(r => r.id),
+    inputs: leafIds.map(id => outputByTaskId.get(id)).filter(Boolean),
+    output: 'verified_deliverable_zip',
+    acceptance: '全部自动化测试、双视口视觉审查与干净环境冷启复验通过',
+    test: { level: 'e2e', targets: state.tasks.filter(t => t.kind !== 'verification').map(t => t.id) },
+  });
+
+  // 构造与原版 schedule() 兼容的 arrangement
+  const dependencies = { [contractTaskId]: [] };
+  const edges = [];
+  for (const t of state.tasks) {
+    const parents = [contractTaskId, ...(state.dependencies?.[t.id] ?? [])];
+    dependencies[t.id] = [...new Set(parents)];
+    for (const p of dependencies[t.id]) {
+      edges.push({ from: p, to: t.id, artifact: outputByTaskId.get(p) });
+    }
+  }
+  dependencies[testTaskId] = leafIds.length ? leafIds : [contractTaskId];
+  for (const p of dependencies[testTaskId]) {
+    edges.push({ from: p, to: testTaskId, artifact: outputByTaskId.get(p) });
+  }
+
+  const rounds = [
+    [contractTaskId],
+    ...(state.waves || []).map(w => [...w.taskIds]),
+    [testTaskId],
+  ];
+  const arrangement = {
+    capacity: Math.max(1, ...(rounds.map(r => r.length))),
+    rounds,
+    dependencies,
+    edges,
+  };
+
+  // 构造六态 runtime，驱动原版 Canvas 节点徽章与脉冲状态
+  const runtime = {};
+  const mapStageStatus = s => (s === 'done' ? 'done' : s === 'failed' ? 'failed' : s === 'running' ? 'running' : 'pending');
+  runtime[contractTaskId] = {
+    status: mapStageStatus(state.stages?.contract_freeze?.status),
+    attempts: 1,
+    notes: [{ action: 'complete', note: `Wave 0 契约已冻结 v${fc.version}`, time: fc.frozenAt || new Date().toISOString() }],
+  };
+  for (const t of state.tasks) {
+    const rec = state.taskRecords?.[t.id];
+    const st = rec?.status || 'pending';
+    const failedHere = state.status === 'failed' && state.currentStage === 'review_rework' &&
+      (state.stopReason || '').includes(t.id);
+    runtime[t.id] = {
+      status: failedHere ? 'failed' : st === 'done' ? 'done' : st === 'running' ? 'running' : 'pending',
+      attempts: rec?.attempts || 0,
+      notes: rec?.handoff
+        ? [{ action: 'complete', note: rec.handoff.summary, time: rec.handoff.handedOffAt }]
+        : [],
+    };
+  }
+  const stage5 = state.stages?.real_testing_integration?.status;
+  const stage6 = state.stages?.deploy_deliver?.status;
+  runtime[testTaskId] = {
+    status: state.status === 'delivered'
+      ? 'done'
+      : stage5 === 'failed' || stage6 === 'failed'
+        ? 'failed'
+        : stage5 === 'running' || stage6 === 'running'
+          ? 'running'
+          : 'pending',
+    attempts: stage5 === 'pending' ? 0 : 1,
+    notes: state.stopReason ? [{ action: state.status === 'delivered' ? 'complete' : 'fail', note: state.stopReason, time: new Date().toISOString() }] : [],
+  };
+
+  return {
+    plan: { project: fc.project, requirements, tasks },
+    arrangement,
+    runtime,
+  };
+}
+
+/**
+ * 渲染「拓扑与契约」原生风格视图（9 角色 Agent 层级、路由决策依据、Wave 0 冻结契约）。
+ */
+export function renderTopologyView(container, state) {
+  if (!state) {
+    container.innerHTML = '<p class="hint">启动全自动开发后，将在此展示分层 Agent 拓扑、动态路由决策依据与 Wave 0 冻结契约。</p>';
+    return;
+  }
+  const roles = state.agentHierarchy || [];
+  const decisions = state.topologyDecisions || [];
+  const fc = state.frozenContract;
+
+  container.innerHTML = `
+    <div class="auto-native-view">
+      <section class="auto-card">
+        <h3>分层 Agent 层级与角色激活状态</h3>
+        <div class="auto-hierarchy">
+          ${roles.map(r => `
+            <div class="auto-role-card" data-active="${r.active ? 'true' : 'false'}">
+              <div class="auto-role-head">
+                <strong>${esc(r.name)}</strong>
+                <span>L${r.layer}${r.mergedInto ? ` → ${esc(r.mergedInto)}` : r.active ? ' · 激活' : ' · 待命'}</span>
+              </div>
+              <p>${esc(r.duty)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+      <div class="auto-grid">
+        <section class="auto-card">
+          <h3>动态调度与路由决策记录</h3>
+          ${decisions.length ? `<ul class="auto-list">${decisions.map(d =>
+            `<li><strong>${esc(d.topology)}</strong>（并发上限 ${d.maxConcurrency} · <code>${esc(d.effect)}</code>）<br>${esc(d.rationale)}</li>`
+          ).join('')}</ul>` : '<p class="hint">等待路由决策…</p>'}
+        </section>
+        <section class="auto-card">
+          <h3>Wave 0 冻结契约${fc ? `（${esc(fc.specId)} v${fc.version} · ${esc(String(fc.digest || '').slice(0, 12))}）` : ''}</h3>
+          ${fc ? `
+            <p class="hint">模块数：${fc.modules?.length ?? 0} · API 数：${fc.apis?.length ?? 0} · 验收标准：${fc.acceptanceCriteria?.length ?? 0} · 校验：${fc.verification?.passed ? '通过' : '未通过'}</p>
+            <ul class="auto-list">
+              ${(fc.technicalDecisions || []).map(td => `<li><strong>${esc(td.id)}</strong>：${esc(td.rule)}</li>`).join('')}
+              ${(fc.stateMachines || []).map(sm => `<li><strong>状态机</strong>：${esc(sm.raw)}</li>`).join('')}
+            </ul>
+          ` : '<p class="hint">等待 Wave 0 冻结契约…</p>'}
+        </section>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 渲染「缺陷与验收」原生风格视图（预算续跑、测试通过率、逐条缺陷核销、四级返工、AC 覆盖矩阵与交付复验）。
+ */
+export function renderQualityView(container, state) {
+  if (!state) {
+    container.innerHTML = '<p class="hint">启动全自动开发后，将在此展示预算与续跑、逐条缺陷核销台账、四级返工升级、AC 覆盖矩阵与干净环境复验结果。</p>';
+    return;
+  }
+  const b = state.budget || {};
+  const m = state.metrics || {};
+  const ds = state.defectSummary || { total: 0, closed: 0, open: 0 };
+  const defects = state.defects?.items || [];
+  const events = state.rework?.events || [];
+  const matrix = state.testMatrix || [];
+  const dv = state.deliveryVerification;
+
+  container.innerHTML = `
+    <div class="auto-native-view">
+      <div class="auto-metrics">
+        <div class="auto-kpi"><span>模型调用</span><strong>${b.totalUsage?.calls ?? 0} 次（第 ${b.roundNumber ?? 1} 轮）</strong></div>
+        <div class="auto-kpi"><span>累计估算费用</span><strong>¥${(b.totalCostYuan ?? 0).toFixed(4)}</strong></div>
+        <div class="auto-kpi"><span>单轮自动续跑</span><strong>${b.roundRollovers?.length ?? 0} 次</strong></div>
+        <div class="auto-kpi"><span>真实测试通过率</span><strong>${m.passedTests ?? 0}/${m.totalTests ?? 0} (${m.passRate ?? 0}%)</strong></div>
+        <div class="auto-kpi"><span>AC 验收覆盖</span><strong>${m.acPassed ?? 0}/${m.acTotal ?? 0}</strong></div>
+        <div class="auto-kpi"><span>逐条缺陷核销</span><strong>${ds.closed}/${ds.total} 已关闭</strong></div>
+      </div>
+      <div class="auto-grid">
+        <section class="auto-card">
+          <h3>逐条缺陷核销台账</h3>
+          ${defects.length ? `<table class="auto-table"><thead><tr><th>编号</th><th>类型</th><th>责任</th><th>需求</th><th>状态</th><th>重试</th><th>描述</th></tr></thead><tbody>` +
+            defects.map(d => `<tr>
+              <td>${esc(d.defect_id)}</td><td>${esc(d.defect_type)}</td><td>${esc(d.owner_agent)}</td>
+              <td>${esc((d.requirement_ids || []).join(', ') || '-')}</td>
+              <td><span class="auto-badge" data-status="${esc(d.status)}">${esc(d.status)}</span></td>
+              <td>${d.retry_count}</td><td>${esc(d.description)}</td>
+            </tr>`).join('') + '</tbody></table>' : '<p class="hint">暂无缺陷记录。</p>'}
+        </section>
+        <section class="auto-card">
+          <h3>四级返工与升级记录</h3>
+          ${events.length ? `<ul class="auto-list">${events.slice(-25).reverse().map(e =>
+            `<li><strong>${esc(e.taskId)}</strong> · ${esc(e.tierLabel || '')} · <code>${esc(e.action)}</code>：${esc(e.reason || e.note || '')}</li>`
+          ).join('')}</ul>` : '<p class="hint">暂无返工或升级记录。</p>'}
+        </section>
+      </div>
+      <section class="auto-card">
+        <h3>需求与验收标准覆盖矩阵（AC-01 ~ AC-${String(matrix.length).padStart(2, '0')}）</h3>
+        ${matrix.length ? `<table class="auto-table"><thead><tr><th>编号</th><th>模块</th><th>状态</th><th>验收标准</th><th>实测用例</th></tr></thead><tbody>` +
+          matrix.map(r => `<tr>
+            <td>${esc(r.acId)}</td><td>${esc(r.moduleId)}</td>
+            <td><span class="auto-badge" data-status="${esc(r.status)}">${esc(r.status)}</span></td>
+            <td>${esc(r.criterion)}</td><td>${r.matchedCases?.length ?? 0}</td>
+          </tr>`).join('') + '</tbody></table>' : '<p class="hint">等待 Wave 0 解析验收矩阵…</p>'}
+      </section>
+      ${dv ? `<section class="auto-card">
+        <h3>干净环境解包冷启复验</h3>
+        <p class="hint">归档校验：${dv.manifestValid ? '通过' : '失败'} · 干净环境测试：${dv.testsPassed ? '通过' : '失败'} · 冷启探活：${dv.coldStartPassed ? `通过 (HTTP ${dv.healthStatus ?? 200})` : '失败'} · 打包文件数：${dv.fileCount}</p>
+      </section>` : ''}
+    </div>
+  `;
+}
+
+export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onState = () => {}, onLog = () => {} } = {}) {
+  if (!barEl) return { startFromSpec: async () => {}, refresh() {}, hide() {}, getState: () => null };
+
+  const globalBudgetInput = document.getElementById('auto-global-budget');
+  const roundCallsInput = document.getElementById('auto-round-calls');
+  const pauseBtn = barEl.querySelector('#auto-pause-btn');
+  const resumeBtn = barEl.querySelector('#auto-resume-btn');
+  const abortBtn = barEl.querySelector('#auto-abort-btn');
+  const downloadBtn = barEl.querySelector('#auto-download-btn');
+  const runSelect = barEl.querySelector('#auto-run-select');
+  const statusBanner = barEl.querySelector('#auto-status-banner');
+  const stopBox = barEl.querySelector('#auto-stop-box');
+  const stagesEl = barEl.querySelector('#auto-stages');
 
   let currentRunId = null;
   let currentState = null;
   let eventSource = null;
-
-  const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-
-  const statusLabels = {
-    idle: '待启动',
-    running: '全自动执行中',
-    paused: '已暂停（断点已保存）',
-    delivered: '验收通过 · 已交付',
-    failed: '已停止（未通过交付门禁）',
-    aborted: '已手动终止',
-  };
+  let lastLoggedId = 0;
 
   function closeStream() {
     if (eventSource) {
@@ -48,17 +289,10 @@ export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {
     }
   }
 
-  function render(state) {
+  function applyState(state) {
+    if (!state) return;
     currentState = state;
-    if (!state) {
-      statusBanner.textContent = '导入设计规格并点击「一键全自动执行」，系统将自主完成契约冻结、开发、评审、真实测试、部署与打包交付。';
-      stopBox.hidden = true;
-      pauseBtn.disabled = true;
-      resumeBtn.disabled = true;
-      abortBtn.disabled = true;
-      downloadBtn.hidden = true;
-      return;
-    }
+    barEl.hidden = false;
 
     const active = state.status === 'running';
     const paused = state.status === 'paused';
@@ -71,19 +305,20 @@ export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {
     }
 
     const topo = state.topologyDecisions?.at(-1);
-    statusBanner.textContent = `运行 ${state.runId} · 状态：${statusLabels[state.status] || state.status}` +
-      (topo ? ` · 当前拓扑：${topo.topology}` : '');
+    const b = state.budget || {};
+    statusBanner.textContent = `${statusLabels[state.status] || state.status}` +
+      (topo ? ` · ${topo.topology}` : '') +
+      ` · ${b.totalUsage?.calls ?? 0} 次 / ¥${(b.totalCostYuan ?? 0).toFixed(4)}`;
 
     if (state.stopReason || state.recoveryPoint) {
       stopBox.hidden = false;
       stopBox.innerHTML =
-        `<strong>停止/状态说明：</strong>${esc(state.stopReason || '无')}` +
-        (state.recoveryPoint ? `<br><strong>恢复点：</strong>${esc(state.recoveryPoint)}` : '');
+        `<strong>说明：</strong>${esc(state.stopReason || '无')}` +
+        (state.recoveryPoint ? ` ｜ <strong>恢复点：</strong>${esc(state.recoveryPoint)}` : '');
     } else {
       stopBox.hidden = true;
     }
 
-    // 1. 6 阶段进度
     const stageList = Object.values(state.stages || {});
     stagesEl.innerHTML = stageList.map(s => `
       <div class="auto-stage-pill" data-status="${esc(s.status)}">
@@ -93,93 +328,15 @@ export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {
       </div>
     `).join('');
 
-    // 2. 核心指标（调用次数、费用、轮次续跑、测试通过率、AC 覆盖、缺陷核销）
-    const b = state.budget || {};
-    const m = state.metrics || {};
-    const ds = state.defectSummary || { total: 0, closed: 0, open: 0 };
-    metricsEl.innerHTML = `
-      <div class="auto-kpi"><span>模型调用</span><strong>${b.totalUsage?.calls ?? 0} 次（第 ${b.roundNumber ?? 1} 轮）</strong></div>
-      <div class="auto-kpi"><span>累计估算费用</span><strong>¥${(b.totalCostYuan ?? 0).toFixed(4)}</strong></div>
-      <div class="auto-kpi"><span>自动续跑轮次</span><strong>${b.roundRollovers?.length ?? 0} 次</strong></div>
-      <div class="auto-kpi"><span>测试通过率</span><strong>${m.passedTests ?? 0}/${m.totalTests ?? 0} (${m.passRate ?? 0}%)</strong></div>
-      <div class="auto-kpi"><span>AC 验收覆盖</span><strong>${m.acPassed ?? 0}/${m.acTotal ?? 0}</strong></div>
-      <div class="auto-kpi"><span>缺陷核销</span><strong>${ds.closed}/${ds.total} 已关闭</strong></div>
-    `;
+    // 将新增的后端日志实时同步至原版「运行记录」弹窗与右栏「最近运行与交互摘要」
+    for (const entry of state.logs || []) {
+      if (entry.id > lastLoggedId) {
+        lastLoggedId = entry.id;
+        onLog(entry);
+      }
+    }
 
-    // 3. Agent 层级图
-    const roles = state.agentHierarchy || [];
-    hierarchyEl.innerHTML = roles.map(r => `
-      <div class="auto-role-card" data-active="${r.active ? 'true' : 'false'}">
-        <div class="auto-role-head">
-          <strong>${esc(r.name)}</strong>
-          <span>L${r.layer}${r.mergedInto ? ` → 合并至 ${esc(r.mergedInto)}` : r.active ? ' · 激活' : ' · 待命'}</span>
-        </div>
-        <p>${esc(r.duty)}</p>
-      </div>
-    `).join('');
-
-    // 4. 实时依赖图与执行波次
-    const waves = state.waves || [];
-    const byId = new Map((state.tasks || []).map(t => [t.id, t]));
-    dagEl.innerHTML = waves.length
-      ? waves.map(w => `
-        <div class="auto-wave-col">
-          <h4>Wave ${w.wave} ${w.parallel ? '（并行）' : '（串行）'}</h4>
-          ${w.taskIds.map(id => {
-            const t = byId.get(id);
-            const rec = state.taskRecords?.[id];
-            const deps = (state.dependencies?.[id] || []).join(', ') || '无前置';
-            return `<div class="auto-task-node" data-status="${esc(rec?.status || 'pending')}">
-              <strong>${esc(id)} · ${esc(t?.title || id)}</strong>
-              <small>状态：${esc(rec?.status || 'pending')} · 前置：${esc(deps)} · Tier ${rec?.reworkTier ?? 1}</small>
-            </div>`;
-          }).join('')}
-          ${w.serializedDueToConflict?.length ? `<p class="hint">写冲突局部串行：${esc(w.serializedDueToConflict.join('、'))}</p>` : ''}
-        </div>
-      `).join('')
-      : '<p class="hint">等待进入 WBS 与依赖编排阶段…</p>';
-
-    // 5. 逐条缺陷核销表
-    const defects = state.defects?.items || [];
-    defectsEl.innerHTML = defects.length
-      ? `<table class="auto-table"><thead><tr><th>编号</th><th>类型</th><th>责任</th><th>需求</th><th>状态</th><th>重试</th><th>描述</th></tr></thead><tbody>` +
-        defects.map(d => `<tr>
-          <td>${esc(d.defect_id)}</td>
-          <td>${esc(d.defect_type)}</td>
-          <td>${esc(d.owner_agent)}</td>
-          <td>${esc((d.requirement_ids || []).join(', ') || '-')}</td>
-          <td><span class="auto-badge" data-status="${esc(d.status)}">${esc(d.status)}</span></td>
-          <td>${d.retry_count}</td>
-          <td>${esc(d.description)}</td>
-        </tr>`).join('') + '</tbody></table>'
-      : '<p class="hint">暂无缺陷记录。</p>';
-
-    // 6. 返工与升级记录
-    const events = state.rework?.events || [];
-    reworkEl.innerHTML = events.length
-      ? `<ul class="auto-list">${events.slice(-20).reverse().map(e =>
-          `<li><strong>${esc(e.taskId)}</strong> · ${esc(e.tierLabel || '')} · <code>${esc(e.action)}</code>：${esc(e.reason || e.note || '')}</li>`
-        ).join('')}</ul>`
-      : '<p class="hint">暂无返工或升级记录。</p>';
-
-    // 7. AC 覆盖矩阵
-    const matrix = state.testMatrix || [];
-    acMatrixEl.innerHTML = matrix.length
-      ? `<table class="auto-table"><thead><tr><th>AC</th><th>模块</th><th>状态</th><th>验收标准</th><th>用例数</th></tr></thead><tbody>` +
-        matrix.map(r => `<tr>
-          <td>${esc(r.acId)}</td>
-          <td>${esc(r.moduleId)}</td>
-          <td><span class="auto-badge" data-status="${esc(r.status)}">${esc(r.status)}</span></td>
-          <td>${esc(r.criterion)}</td>
-          <td>${r.matchedCases?.length ?? 0}</td>
-        </tr>`).join('') + '</tbody></table>'
-      : '<p class="hint">等待 Wave 0 解析验收矩阵…</p>';
-
-    // 8. 实时日志
-    const logs = state.logs || [];
-    logsEl.innerHTML = logs.slice(-80).reverse().map(l =>
-      `<div class="auto-log-line"><time>${esc(l.at.slice(11, 19))}</time> <b>[${esc(l.actor)}]</b> <span>${esc(l.message)}</span></div>`
-    ).join('') || '<p class="hint">暂无日志。</p>';
+    onState(state);
   }
 
   function connectStream(runId) {
@@ -189,7 +346,7 @@ export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {
     eventSource.onmessage = ev => {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.state) render(msg.state);
+        if (msg.state) applyState(msg.state);
       } catch {}
     };
   }
@@ -199,60 +356,45 @@ export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {
       const res = await fetch(`${apiBase}/api/auto/runs`);
       if (!res.ok) return;
       const { runs = [] } = await res.json();
-      runSelect.innerHTML = '<option value="">选择历史或进行中的运行…</option>' +
-        runs.map(r => `<option value="${esc(r.runId)}" ${r.runId === currentRunId ? 'selected' : ''}>${esc(r.runId)} · ${esc(r.project || '未命名')} · ${esc(r.status)}</option>`).join('');
+      runSelect.innerHTML = '<option value="">选择历史运行…</option>' +
+        runs.map(r => `<option value="${esc(r.runId)}" ${r.runId === currentRunId ? 'selected' : ''}>${esc(r.runId)} · ${esc(r.project || '解析中')} · ${esc(r.status)}</option>`).join('');
     } catch {}
   }
-
-  fileInput?.addEventListener('change', async () => {
-    const f = fileInput.files?.[0];
-    if (!f) return;
-    specInput.value = await f.text();
-  });
 
   runSelect?.addEventListener('change', async () => {
     const id = runSelect.value;
     if (!id) return;
+    lastLoggedId = 0;
     const res = await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(id)}`);
     if (res.ok) {
       const data = await res.json();
-      render(data);
+      applyState(data);
       connectStream(id);
     }
   });
 
-  startBtn?.addEventListener('click', async () => {
-    const specText = specInput.value.trim();
-    if (specText.length < 20) {
-      statusBanner.textContent = '请先粘贴或导入完整的设计规格（不少于 20 字）。';
-      return;
-    }
-    startBtn.disabled = true;
-    try {
-      const res = await fetch(`${apiBase}/api/auto/runs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          specText,
-          apiKey: getApiKey() || undefined,
-          manualDebug: Boolean(manualDebugInput?.checked),
-          limits: {
-            globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
-            roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12)),
-          },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '启动全自动运行失败');
-      render(data);
-      connectStream(data.runId);
-      await refreshRunsList();
-    } catch (err) {
-      statusBanner.textContent = '启动失败：' + err.message;
-    } finally {
-      startBtn.disabled = false;
-    }
-  });
+  async function startFromSpec(specText) {
+    lastLoggedId = 0;
+    const res = await fetch(`${apiBase}/api/auto/runs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        specText,
+        apiKey: getApiKey() || undefined,
+        manualDebug: false,
+        limits: {
+          globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
+          roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12)),
+        },
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '启动全自动运行失败');
+    applyState(data);
+    connectStream(data.runId);
+    await refreshRunsList();
+    return data;
+  }
 
   pauseBtn?.addEventListener('click', async () => {
     if (!currentRunId) return;
@@ -267,6 +409,11 @@ export function createAutoPanel(root, { apiBase = '', getApiKey = () => '' } = {
     await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(currentRunId)}/abort`, { method: 'POST' });
   });
 
-  render(null);
-  return { refresh: refreshRunsList, closeStream };
+  return {
+    startFromSpec,
+    refresh: refreshRunsList,
+    hide() { barEl.hidden = true; },
+    getState: () => currentState,
+    closeStream,
+  };
 }
