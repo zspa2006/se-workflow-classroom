@@ -94,6 +94,21 @@ function reasonForServerError(error, timeout) {
   return REASON_CODES.UNKNOWN;
 }
 
+function parseModelJson(raw) {
+  const trimmed = String(raw || '').trim();
+  const unfenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  try {
+    return JSON.parse(unfenced);
+  } catch {
+    const start = unfenced.indexOf('{');
+    const end = unfenced.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return JSON.parse(unfenced.slice(start, end + 1));
+    }
+    throw new SyntaxError('输出不是完整的 JSON');
+  }
+}
+
 async function generate(prompt, input, validate, apiKey, signal, maxTokens, meter, economy) {
   const validations = [];
   const messages = [
@@ -133,7 +148,7 @@ async function generate(prompt, input, validate, apiKey, signal, maxTokens, mete
       if (choice?.finish_reason === 'length') throw new Error('输出超出长度限制，请缩短任务说明');
       const content = choice?.message?.content;
       if (typeof content !== 'string' || !content.trim()) throw new Error('输出为空');
-      const value = validate(JSON.parse(content));
+      const value = validate(parseModelJson(content));
       return {value, model: typeof body.model === 'string' ? body.model : model, validations};
     } catch (error) {
       const reason = error instanceof SyntaxError ? '输出不是完整的 JSON' : error.message;
