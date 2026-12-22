@@ -345,50 +345,17 @@
           </div>
         </section>
 
-        <div id="auto-stage" class="auto-panel" hidden>
-          <div class="auto-controls">
-            <div class="auto-control-row">
-              <select id="auto-run-select" class="router-compact-select" aria-label="选择全自动运行记录"></select>
-              <button id="auto-pause-btn" type="button" disabled>暂停</button>
-              <button id="auto-resume-btn" type="button" disabled>继续</button>
-              <button id="auto-abort-btn" class="btn-danger-soft" type="button" disabled>终止</button>
-              <a id="auto-download-btn" class="btn-solid" href="#" download hidden>下载最终交付包 (.zip)</a>
-            </div>
-            <div id="auto-status-banner" class="auto-status-banner" role="status"></div>
-            <div id="auto-stop-box" class="auto-stop-box" hidden></div>
+        <div id="auto-bar" class="auto-bar" hidden>
+          <div class="auto-control-row">
+            <select id="auto-run-select" class="router-compact-select" aria-label="选择全自动运行记录"></select>
+            <span id="auto-status-banner" class="auto-status-pill" role="status"></span>
+            <button id="auto-pause-btn" type="button" disabled>暂停</button>
+            <button id="auto-resume-btn" type="button" disabled>继续</button>
+            <button id="auto-abort-btn" class="btn-danger-soft" type="button" disabled>终止</button>
+            <a id="auto-download-btn" class="btn-solid" href="#" download hidden>下载交付包 (.zip)</a>
           </div>
           <div id="auto-stages" class="auto-stages"></div>
-          <div id="auto-metrics" class="auto-metrics"></div>
-          <div class="auto-grid">
-            <section class="auto-card">
-              <h3>Agent 层级图（动态角色激活与合并）</h3>
-              <div id="auto-hierarchy" class="auto-hierarchy"></div>
-            </section>
-            <section class="auto-card">
-              <h3>实时依赖图与执行波次</h3>
-              <div id="auto-dag" class="auto-dag"></div>
-            </section>
-          </div>
-          <div class="auto-grid">
-            <section class="auto-card">
-              <h3>逐条缺陷核销台账</h3>
-              <div id="auto-defects"></div>
-            </section>
-            <section class="auto-card">
-              <h3>四级返工与升级记录</h3>
-              <div id="auto-rework"></div>
-            </section>
-          </div>
-          <div class="auto-grid">
-            <section class="auto-card">
-              <h3>需求与验收标准覆盖矩阵</h3>
-              <div id="auto-ac-matrix"></div>
-            </section>
-            <section class="auto-card">
-              <h3>实时运行日志</h3>
-              <div id="auto-logs" class="auto-logs"></div>
-            </section>
-          </div>
+          <div id="auto-stop-box" class="auto-stop-box" hidden></div>
         </div>
 
         <div id="notice" class="notice" role="status">
@@ -419,6 +386,8 @@
               <button type="button" data-view="graph" aria-pressed="false">依赖图</button>
               <button type="button" data-view="rounds" aria-pressed="false">执行批次</button>
               <button type="button" data-view="execution" aria-pressed="false">执行与交互</button>
+              <button type="button" data-view="topology" aria-pressed="false">拓扑与契约</button>
+              <button type="button" data-view="quality" aria-pressed="false">缺陷与验收</button>
             </div>
           </div>
           <div id="view"></div>

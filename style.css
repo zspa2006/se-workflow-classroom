@@ -2579,3 +2579,7 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.42); }
 
 .auto-left-config { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-subtle); font-size: 12px; }
 .auto-mode-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+
+.auto-bar { display: grid; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
+.auto-status-pill { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+.auto-native-view { display: grid; gap: 14px; padding-top: 6px; }

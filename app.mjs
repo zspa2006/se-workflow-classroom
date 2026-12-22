@@ -1,6 +1,6 @@
 import { examples } from './examples.mjs';
 import { createRouterPanel } from './router-panel.mjs';
-import { createAutoPanel } from './auto-panel.mjs';
+import { createAutoPanel, projectAutoStateToWorkbench, renderTopologyView, renderQualityView } from './auto-panel.mjs';
 import { schedule, taskStage, testLevelLabels } from './workflow.mjs';
 import { validateDesign, validateTaskLinks, validateTestPlan, designMarkdown, designFeedback } from './pipeline.mjs';
 import { createObservability, recordEvent, mergeStructuredEvents, getStructuredEvents, buildSummary,
@@ -1897,6 +1897,8 @@ function render() {
   if (active === 'graph') showGraph(tasks, affectedIds);
   if (active === 'rounds') showRounds(tasks, affectedIds);
   if (active === 'execution') monitor.renderExecution(view);
+  if (active === 'topology') renderTopologyView(view, autoPanel.getState());
+  if (active === 'quality') renderQualityView(view, autoPanel.getState());
 }
 
 function edgeReason(edge, target) {
@@ -1995,17 +1997,38 @@ for (const id of ['workspace', 'workspace-nav', 'mast-actions', 'flow', 'app-foo
 byId('legend-slot')?.replaceChildren(statusLegend(stateLabels));
 initFloatingInspectorControls();
 const routerPanel = createRouterPanel(byId('router-panel'));
-const autoPanel = createAutoPanel(byId('auto-stage'), {
+let lastProjectedRunKey = '';
+const autoPanel = createAutoPanel(byId('auto-bar'), {
   apiBase,
   getApiKey: () => pageKey || '',
-  onShow: state => {
-    notice.hidden = true;
-    byId('results').hidden = true;
-    byId('metrics').hidden = true;
-    byId('exports').hidden = true;
-    byId('chain').hidden = true;
+  onLog: entry => {
+    monitor.log(entry.stage || '全自动', entry.actor || 'system', entry.message);
+  },
+  onState: state => {
     byId('result-title').textContent = state.frozenContract?.project || '全自动软件工程交付';
     byId('provenance').textContent = `全自动编排 · ${state.runId} · ${state.budget?.model || 'deepseek-flash'}`;
+    const projected = projectAutoStateToWorkbench(state);
+    if (!projected) return;
+    result = {
+      provider: 'deepseek',
+      mode: 'live',
+      model: state.budget?.model || 'deepseek-flash',
+      spec: spec.value,
+      plan: projected.plan,
+    };
+    arrangement = projected.arrangement;
+    monitor.syncExternalRuntime(projected.runtime);
+    notice.hidden = true;
+    byId('results').hidden = false;
+    byId('metrics').hidden = false;
+    byId('exports').hidden = false;
+    // 首次进入依赖图时自动切到原版精美 Canvas「依赖图」视图
+    const runKey = state.runId + ':' + projected.plan.tasks.length;
+    if (lastProjectedRunKey !== runKey) {
+      lastProjectedRunKey = runKey;
+      active = 'graph';
+    }
+    render();
   },
 });
 if (routerPanel.wasOpen()) selectWorkspace('router');
