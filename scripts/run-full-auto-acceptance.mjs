@@ -53,6 +53,8 @@ console.log('Stop Reason:', result.stopReason || '-');
 console.log('Recovery Point:', result.recoveryPoint || '-');
 console.log('Tests:', `${result.metrics.passedTests}/${result.metrics.totalTests} (${result.metrics.passRate}%)`);
 console.log('AC Coverage:', `${result.metrics.acPassed}/${result.metrics.acTotal}`);
+console.log('Visual:', result.visualResult?.status ?? 'not_executed');
+console.log('clean-env coldStartPassed:', result.deliveryVerification?.coldStartPassed ?? false);
 console.log('Budget:', `${result.budget.totalUsage.calls} calls, ¥${result.budget.totalCostYuan}, rollovers=${result.budget.roundRollovers.length}`);
 console.log('Summary JSON:', summaryPath);
 if (result.archivePath) console.log('Deliverable ZIP:', result.archivePath);

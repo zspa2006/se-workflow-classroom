@@ -16,6 +16,23 @@ const statusLabels = {
   aborted: '已手动终止',
 };
 
+// 早期导出的汇总节点只声明了叶子节点，旧版调度器无法据此校验所有测试目标。
+export function alignAutoPlan(plan) {
+  const gate = plan.tasks.at(-1);
+  if (gate?.output !== 'verified_deliverable_zip' || gate.test?.level !== 'e2e') return plan;
+  const implementations = new Map(plan.tasks.filter(t => ['前端', '后端'].includes(t.role)).map(t => [t.id, t.output]));
+  for (const t of plan.tasks) {
+    if (t.role !== '测试') continue;
+    if (t === gate) {
+      t.inputs = [...new Set([...t.inputs, ...t.test.targets.map(id => implementations.get(id)).filter(Boolean)])];
+    } else if (!t.test) {
+      const targets = [...implementations.keys()].filter(id => t.inputs.includes(implementations.get(id)));
+      if (targets.length) t.test = {level: 'e2e', targets};
+    }
+  }
+  return plan;
+}
+
 /**
  * 将全自动引擎快照映射为原版工作台可直接渲染的 { plan, arrangement, runtime }。
  */
@@ -83,6 +100,7 @@ export function projectAutoStateToWorkbench(state) {
     test: { level: 'e2e', targets: state.tasks.filter(t => t.kind !== 'verification').map(t => t.id) },
   });
 
+  const plan = alignAutoPlan({ project: fc.project, requirements, tasks });
   // 构造与原版 schedule() 兼容的 arrangement
   const dependencies = { [contractTaskId]: [] };
   const edges = [];
@@ -93,7 +111,7 @@ export function projectAutoStateToWorkbench(state) {
       edges.push({ from: p, to: t.id, artifact: outputByTaskId.get(p) });
     }
   }
-  dependencies[testTaskId] = leafIds.length ? leafIds : [contractTaskId];
+  dependencies[testTaskId] = [...new Set([...leafIds, ...tasks.at(-1).test.targets])];
   for (const p of dependencies[testTaskId]) {
     edges.push({ from: p, to: testTaskId, artifact: outputByTaskId.get(p) });
   }
@@ -112,7 +130,13 @@ export function projectAutoStateToWorkbench(state) {
 
   // 构造六态 runtime，驱动原版 Canvas 节点徽章与脉冲状态
   const runtime = {};
-  const mapStageStatus = s => (s === 'done' ? 'done' : s === 'failed' ? 'failed' : s === 'running' ? 'running' : 'pending');
+  const stopped = ['failed', 'aborted'].includes(state.status);
+  const mapStageStatus = s => {
+    if (s === 'done' || s === 'failed') return s;
+    if (s !== 'running') return 'pending';
+    if (stopped) return 'failed';
+    return state.status === 'paused' ? 'waiting' : 'running';
+  };
   runtime[contractTaskId] = {
     status: mapStageStatus(state.stages?.contract_freeze?.status),
     attempts: 1,
@@ -124,10 +148,10 @@ export function projectAutoStateToWorkbench(state) {
     const failedHere = state.status === 'failed' && state.currentStage === 'review_rework' &&
       (state.stopReason || '').includes(t.id);
     runtime[t.id] = {
-      status: failedHere ? 'failed' : st === 'done' ? 'done' : st === 'running' ? 'running' : 'pending',
+      status: failedHere ? 'failed' : mapStageStatus(st),
       attempts: rec?.attempts || 0,
       notes: rec?.handoff
-        ? [{ action: 'complete', note: rec.handoff.summary, time: rec.handoff.handedOffAt }]
+        ? [{ action: 'complete', note: String(rec.handoff.summary || '').slice(0, 2000), time: rec.handoff.handedOffAt || state.startedAt }]
         : [],
     };
   }
@@ -139,14 +163,15 @@ export function projectAutoStateToWorkbench(state) {
       : stage5 === 'failed' || stage6 === 'failed'
         ? 'failed'
         : stage5 === 'running' || stage6 === 'running'
-          ? 'running'
+          ? mapStageStatus('running')
           : 'pending',
     attempts: stage5 === 'pending' ? 0 : 1,
-    notes: state.stopReason ? [{ action: state.status === 'delivered' ? 'complete' : 'fail', note: state.stopReason, time: new Date().toISOString() }] : [],
+    notes: state.stopReason && (stage5 === 'failed' || stage6 === 'failed')
+      ? [{ action: 'fail', note: state.stopReason.slice(0, 2000), time: state.finishedAt || state.startedAt }] : [],
   };
 
   return {
-    plan: { project: fc.project, requirements, tasks },
+    plan,
     arrangement,
     runtime,
   };
@@ -228,7 +253,7 @@ export function renderQualityView(container, state) {
         <div class="auto-kpi"><span>AC 验收覆盖</span><strong>${m.acPassed ?? 0}/${m.acTotal ?? 0}</strong></div>
         <div class="auto-kpi"><span>逐条缺陷核销</span><strong>${ds.closed}/${ds.total} 已关闭</strong></div>
       </div>
-      <div class="auto-grid">
+      <div class="auto-grid auto-ledger">
         <section class="auto-card">
           <h3>逐条缺陷核销台账</h3>
           ${defects.length ? `<table class="auto-table"><thead><tr><th>编号</th><th>类型</th><th>责任</th><th>需求</th><th>状态</th><th>重试</th><th>描述</th></tr></thead><tbody>` +
@@ -263,7 +288,7 @@ export function renderQualityView(container, state) {
   `;
 }
 
-export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onState = () => {}, onLog = () => {} } = {}) {
+export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onState = () => {}, onClear = () => {}, localOnly = false, resolveSpec = async () => '' } = {}) {
   if (!barEl) return { startFromSpec: async () => {}, refresh() {}, hide() {}, getState: () => null };
 
   const globalBudgetInput = document.getElementById('auto-global-budget');
@@ -280,7 +305,9 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
   let currentRunId = null;
   let currentState = null;
   let eventSource = null;
-  let lastLoggedId = 0;
+  let selection = 0;
+  let sourceSpec = '';
+  let starting = false;
 
   function closeStream() {
     if (eventSource) {
@@ -289,16 +316,35 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
     }
   }
 
+  const finished = status => ['delivered', 'failed', 'aborted'].includes(status);
+  function runLabel(run) {
+    const project = run.frozenContract?.project || run.project || (finished(run.status) ? '规格未冻结' : '解析中');
+    return `${run.runId} · ${project} · ${run.status}`;
+  }
+
+  function syncOption(state) {
+    let option = [...runSelect.options].find(item => item.value === state.runId);
+    if (!option) {
+      option = new Option('', state.runId);
+      runSelect.add(option, 1);
+    }
+    option.textContent = runLabel(state);
+    runSelect.value = state.runId;
+  }
+
   function applyState(state) {
     if (!state) return;
     currentState = state;
+    currentRunId = state.runId;
+    syncOption(state);
+    if (finished(state.status)) closeStream();
     barEl.hidden = false;
 
     const active = state.status === 'running';
     const paused = state.status === 'paused';
-    pauseBtn.disabled = !active;
-    resumeBtn.disabled = !paused;
-    abortBtn.disabled = !(active || paused);
+    pauseBtn.disabled = localOnly || !active;
+    resumeBtn.disabled = localOnly || !paused;
+    abortBtn.disabled = localOnly || !(active || paused);
     downloadBtn.hidden = !state.archivePath;
     if (state.archivePath) {
       downloadBtn.href = `${apiBase}/api/auto/runs/${encodeURIComponent(state.runId)}/download`;
@@ -310,11 +356,15 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
       (topo ? ` · ${topo.topology}` : '') +
       ` · ${b.totalUsage?.calls ?? 0} 次 / ¥${(b.totalCostYuan ?? 0).toFixed(4)}`;
 
-    if (state.stopReason || state.recoveryPoint) {
+    if (state.stopReason || (state.recoveryPoint && !active)) {
       stopBox.hidden = false;
-      stopBox.innerHTML =
-        `<strong>说明：</strong>${esc(state.stopReason || '无')}` +
-        (state.recoveryPoint ? ` ｜ <strong>恢复点：</strong>${esc(state.recoveryPoint)}` : '');
+      const reason = state.stopReason || '恢复点';
+      const info = reason + (state.recoveryPoint && !active ? '\n恢复点：' + state.recoveryPoint : '');
+      if (info.length > 110) {
+        const expanded = stopBox.querySelector('details')?.open && stopBox.dataset.run === state.runId;
+        stopBox.dataset.run = state.runId;
+        stopBox.innerHTML = `<details${expanded ? ' open' : ''}><summary>${esc(reason.split('\n')[0].slice(0, 74))} · 查看详情</summary><pre>${esc(info)}</pre></details>`;
+      } else stopBox.textContent = info;
     } else {
       stopBox.hidden = true;
     }
@@ -328,91 +378,147 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
       </div>
     `).join('');
 
-    // 将新增的后端日志实时同步至原版「运行记录」弹窗与右栏「最近运行与交互摘要」
-    for (const entry of state.logs || []) {
-      if (entry.id > lastLoggedId) {
-        lastLoggedId = entry.id;
-        onLog(entry);
-      }
-    }
-
-    onState(state);
+    onState(state, sourceSpec);
   }
 
   function connectStream(runId) {
     closeStream();
+    if (finished(currentState?.status)) return;
     currentRunId = runId;
     eventSource = new EventSource(`${apiBase}/api/auto/runs/${encodeURIComponent(runId)}/stream`);
+    const stream = eventSource;
+    eventSource.onerror = () => {
+      if (eventSource !== stream) return;
+      statusBanner.textContent = '实时连接中断，请重新选择运行记录';
+      if (stream.readyState === EventSource.CLOSED) void refreshRunsList();
+    };
     eventSource.onmessage = ev => {
+      if (eventSource !== stream) return;
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.state) applyState(msg.state);
-      } catch {}
+        if (msg.state?.runId === currentRunId) applyState(msg.state);
+      } catch (error) {
+        statusBanner.textContent = '刷新运行状态失败：' + error.message;
+      }
     };
   }
 
-  async function refreshRunsList() {
+  async function refreshRunsList(preferredId = '') {
+    const version = selection;
     try {
       const res = await fetch(`${apiBase}/api/auto/runs`);
-      if (!res.ok) return;
+      if (!res.ok) throw new Error('读取历史运行失败');
       const { runs = [] } = await res.json();
-      runSelect.innerHTML = '<option value="">选择历史运行…</option>' +
-        runs.map(r => `<option value="${esc(r.runId)}" ${r.runId === currentRunId ? 'selected' : ''}>${esc(r.runId)} · ${esc(r.project || '解析中')} · ${esc(r.status)}</option>`).join('');
-    } catch {}
+      if (selection !== version && !currentRunId && !runSelect.options.length) preferredId = '';
+      else if (selection !== version) return;
+      runSelect.replaceChildren(new Option('选择历史运行…', ''), ...runs.map(r => new Option(runLabel(r), r.runId)));
+      if (currentState) syncOption(currentState);
+      else if (runs.length) barEl.hidden = false;
+      const selected = preferredId || (version === selection && !currentState && runs.find(r => ['running', 'paused'].includes(r.status))?.runId);
+      if (selected) await selectRun(selected);
+    } catch (error) {
+      barEl.hidden = false;
+      statusBanner.textContent = '运行列表不可用：' + error.message;
+    }
   }
 
-  runSelect?.addEventListener('change', async () => {
-    const id = runSelect.value;
+  function detach() {
+    selection++;
+    closeStream();
+    currentState = currentRunId = null;
+    sourceSpec = '';
+    runSelect.value = '';
+    pauseBtn.disabled = resumeBtn.disabled = abortBtn.disabled = true;
+    stopBox.hidden = downloadBtn.hidden = true;
+    downloadBtn.removeAttribute('href');
+    stagesEl.replaceChildren();
+    statusBanner.textContent = '';
+    barEl.hidden = runSelect.options.length <= 1;
+  }
+
+  async function selectRun(id) {
+    detach();
+    onClear();
     if (!id) return;
-    lastLoggedId = 0;
-    const res = await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(id)}`);
-    if (res.ok) {
+    const version = selection;
+    runSelect.value = id;
+    barEl.hidden = false;
+    statusBanner.textContent = '正在读取运行记录…';
+    try {
+      const res = await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(id)}`);
       const data = await res.json();
+      if (!res.ok || data.runId !== id) throw new Error(data.error || '运行记录不匹配');
+      const original = await resolveSpec(data);
+      if (selection !== version) return;
+      sourceSpec = original;
       applyState(data);
       connectStream(id);
+    } catch (error) {
+      if (selection !== version) return;
+      runSelect.value = '';
+      statusBanner.textContent = '读取失败：' + error.message;
     }
-  });
-
-  async function startFromSpec(specText) {
-    lastLoggedId = 0;
-    const res = await fetch(`${apiBase}/api/auto/runs`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        specText,
-        apiKey: getApiKey() || undefined,
-        manualDebug: false,
-        limits: {
-          globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
-          roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12)),
-        },
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || '启动全自动运行失败');
-    applyState(data);
-    connectStream(data.runId);
-    await refreshRunsList();
-    return data;
   }
 
-  pauseBtn?.addEventListener('click', async () => {
-    if (!currentRunId) return;
-    await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(currentRunId)}/pause`, { method: 'POST' });
-  });
-  resumeBtn?.addEventListener('click', async () => {
-    if (!currentRunId) return;
-    await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(currentRunId)}/resume`, { method: 'POST' });
-  });
-  abortBtn?.addEventListener('click', async () => {
-    if (!currentRunId) return;
-    await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(currentRunId)}/abort`, { method: 'POST' });
-  });
+  runSelect.addEventListener('change', () => selectRun(runSelect.value));
+
+  async function startFromSpec(specText) {
+    if (localOnly) throw new Error('本地查看模式已禁用付费调用');
+    if (starting) throw new Error('正在启动，请勿重复提交');
+    starting = true;
+    runSelect.disabled = true;
+    try {
+      const res = await fetch(`${apiBase}/api/auto/runs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          specText,
+          apiKey: getApiKey() || undefined,
+          manualDebug: false,
+          limits: {
+            globalBudgetFen: Math.max(100, Math.round(Number(globalBudgetInput?.value || 15) * 100)),
+            roundMaxCalls: Math.max(4, Number(roundCallsInput?.value || 12)),
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '启动全自动运行失败');
+      detach();
+      onClear();
+      sourceSpec = specText;
+      applyState(data);
+      connectStream(data.runId);
+      await refreshRunsList();
+      return data;
+    } finally {
+      starting = false;
+      runSelect.disabled = false;
+    }
+  }
+
+  for (const [button, action] of [[pauseBtn, 'pause'], [resumeBtn, 'resume'], [abortBtn, 'abort']]) {
+    button.addEventListener('click', async () => {
+      if (localOnly || !currentRunId || button.disabled) return;
+      const version = selection;
+      button.disabled = true;
+      try {
+        const res = await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(currentRunId)}/${action}`, { method: 'POST' });
+        const data = await res.json();
+        if (version !== selection || finished(currentState?.status)) return;
+        if (!res.ok) throw new Error(data.error || '服务未响应');
+        applyState(data);
+      } catch (error) {
+        if (version !== selection) return;
+        button.disabled = false;
+        statusBanner.textContent = '操作失败：' + error.message;
+      }
+    });
+  }
 
   return {
     startFromSpec,
     refresh: refreshRunsList,
-    hide() { barEl.hidden = true; },
+    detach,
     getState: () => currentState,
     closeStream,
   };

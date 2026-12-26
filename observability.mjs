@@ -195,7 +195,7 @@ const button = (text, handler) => {
 const verdictLabels = {pass:'评审通过', changes_requested:'建议返工', needs_evidence:'需要补充证据'};
 
 export function createObservability({request, ready, adopt, getResult, getArrangement, download, isBusy, setBusy, renderCases, openPlan,
-  refreshExecution, onActivityChange}) {
+  refreshExecution, onActivityChange, localOnly = false}) {
   let events = [], runtime = {}, discussion, execFilter = 'all';
   let prevExecStates = new Map();
   let suppressExecStagger = false;
@@ -840,7 +840,8 @@ export function createObservability({request, ready, adopt, getResult, getArrang
   }
 
   function renderExecution(container) {
-    const {plan} = getResult();
+    const {plan, runId, replayRunId} = getResult();
+    const external = Boolean(runId || replayRunId);
     const arrangement = getArrangement();
     const tasks = new Map(plan.tasks.map(task => [task.id, task]));
     const affected = rollbackAffectedIds(plan.tasks, arrangement, runtime, rollbackTargets);
@@ -865,7 +866,7 @@ export function createObservability({request, ready, adopt, getResult, getArrang
     });
     auto.id = 'auto-execute';
     auto.className = 'btn-solid';
-    auto.disabled = autoRun ? autoRun.paused : pendingAgents.size > 0 || !plan.tasks.some(t => eligible(t, arrangement));
+    auto.disabled = localOnly || (autoRun ? autoRun.paused : pendingAgents.size > 0 || !plan.tasks.some(t => eligible(t, arrangement)));
     const description = node('div');
     const waitingTests = taskEntries.filter(({task,state}) => state === 'running' && task.role === '测试' &&
       currentAgentOutput(runtime[task.id])?.stage === 'script').map(e => e.task.id);
@@ -884,7 +885,10 @@ export function createObservability({request, ready, adopt, getResult, getArrang
     if (drafts.length) description.append(node('p', '草稿待复核：' + drafts.join('、'), 'hint'));
     if (waitingTests.length) description.append(node('p', '待实测：' + waitingTests.join('、'), 'hint'));
     panel.append(description, auto);
-    container.append(panel);
+    if (external) {
+      container.append(node('p', runId ? '全自动运行记录 · 只读。点击下方文件名查看实际源码和自检结果。'
+        : '离线回放 · 只读。选择本机历史运行可查看工作区源码。', 'hint'));
+    } else container.append(panel);
     const toolbar = node('div', '', 'exec-toolbar');
     const filters = node('div', '', 'exec-filters');
     filters.setAttribute('aria-label', '按任务状态筛选');
@@ -912,8 +916,9 @@ export function createObservability({request, ready, adopt, getResult, getArrang
         .map(id => callNodeAgent(tasks.get(id))));
     });
     batch.className = 'btn-ai';
-    batch.disabled = Boolean(autoRun) || pendingAgents.size >= arrangement.capacity || !filterCounts.ready;
-    toolbar.append(filters, batch);
+    batch.disabled = localOnly || Boolean(autoRun) || pendingAgents.size >= arrangement.capacity || !filterCounts.ready;
+    toolbar.append(filters);
+    if (!external) toolbar.append(batch);
     container.append(toolbar);
     const visibleEntries = taskEntries.filter(({state}) => {
       if (execFilter === 'all') return true;
@@ -970,7 +975,7 @@ export function createObservability({request, ready, adopt, getResult, getArrang
       }
       if (state === 'ready' && pending.length) nextTips.ready = '可准备草稿，前置实测或复核未完成。';
       if (task.role === '测试' && state === 'done') nextTips.done = '已记录实测结果：' + runtime[task.id].notes.findLast(n => n.action === 'complete')?.note;
-      if (nextTips[state]) {
+      if (!external && nextTips[state]) {
         const tip = node('p', nextTips[state], 'exec-next-tip');
         tip.dataset.state = state;
         card.append(tip);
@@ -1016,7 +1021,7 @@ export function createObservability({request, ready, adopt, getResult, getArrang
         card.append(outputBox);
       }
       const allowed = {ready:['start'],running:['ask','fail','complete'],waiting:['answer'],failed:['retry']}[state] || [];
-      if (allowed.length) {
+      if (!external && allowed.length) {
         const label = node('label', task.role === '测试' ? '处理说明／实际测试结果' : '处理说明／交付物位置');
         const note = node('textarea');
         note.rows = 2;
@@ -1033,7 +1038,7 @@ export function createObservability({request, ready, adopt, getResult, getArrang
             if (!isBusy() && await ready() && getResult()?.plan === plan) await callNodeAgent(task);
           });
           invoke.className = 'btn-ai';
-          invoke.disabled = Boolean(autoRun) || inFlight || pendingAgents.size >= arrangement.capacity;
+          invoke.disabled = localOnly || Boolean(autoRun) || inFlight || pendingAgents.size >= arrangement.capacity;
           actions.append(invoke);
         }
         for (const action of allowed) {
@@ -1177,7 +1182,13 @@ export function createObservability({request, ready, adopt, getResult, getArrang
     },
     log, renderExecution,
     getRuntime() { return runtime; },
-    syncExternalRuntime(nextRuntime) { runtime = nextRuntime || {}; },
+    syncExternalRuntime(nextRuntime, logs) {
+      runtime = nextRuntime || {};
+      events = logs.map(entry => ({
+        time: entry.at, stage: entry.stage || '全自动', status: entry.actor || 'system', message: entry.message,
+      }));
+      renderActivity();
+    },
     reset() { events = []; this.resetRuntime(); discussion = undefined; discussionResult.replaceChildren();
       renderDistill(); renderActivity(); },
     resetRuntime() { lastRound = null; autoRun = null; autoMessage = ''; runtime = {}; execFilter = 'all'; prevExecStates.clear(); suppressExecStagger = false; pendingAgents.clear(); agentErrors.clear(); noteDrafts.clear(); },

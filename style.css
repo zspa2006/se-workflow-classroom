@@ -2187,6 +2187,7 @@ summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
 }
 .execution-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .execution-history {
+  overflow-wrap: anywhere;
   margin: 10px 0 0;
   padding: 8px 10px 8px 26px;
   border-radius: 9px;
@@ -2583,3 +2584,35 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.42); }
 .auto-bar { display: grid; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
 .auto-status-pill { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
 .auto-native-view { display: grid; gap: 14px; padding-top: 6px; }
+.auto-bar, .auto-native-view { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.auto-native-view > * { min-width: 0; }
+.auto-bar > *, .auto-control-row > * { min-width: 0; max-width: 100%; }
+.auto-status-pill:empty, .auto-stages:empty { display: none; }
+.auto-stop-box { overflow-wrap: anywhere; }
+.auto-stop-box summary { cursor: pointer; font-weight: 600; }
+.auto-stop-box pre { max-height: 12em; overflow: auto; white-space: pre-wrap; margin-bottom: 0; }
+.auto-native-view .auto-metrics { grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); }
+.auto-native-view .auto-grid { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.auto-native-view .auto-ledger { grid-template-columns: minmax(0, 1fr); }
+.auto-card { overflow-x: auto; overflow-wrap: anywhere; }
+.auto-table { min-width: 560px; }
+.auto-table th { white-space: nowrap; }
+.auto-table td:first-child { min-width: 74px; white-space: nowrap; }
+.auto-ledger .auto-table td:last-child { min-width: 186px; }
+.auto-mode-local .auto-left-config, .auto-mode-local #configure { display: none; }
+@media (max-width: 720px) {
+  .auto-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auto-stage-pill { display: grid; grid-template-columns: auto 1fr; gap: 3px 6px; }
+  .auto-stage-pill small { grid-column: 2; }
+  .auto-control-row { gap: 6px; }
+  .auto-bar { padding: 10px; }
+  .auto-status-pill { border-radius: 8px; overflow-wrap: anywhere; }
+  .auto-card { padding: 10px; }
+  html { scroll-padding-top: 180px; }
+}
+
+.workspace-preview { display: grid; min-width: 0; gap: 5px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+.workspace-preview span { color: var(--muted); }
+.workspace-preview .task-link { margin: 0; max-width: 100%; text-align: left; overflow-wrap: anywhere; white-space: normal; font: 12px/1.5 var(--font-mono); }
+.workspace-preview pre { max-height: 10em; overflow: auto; margin: 0; color: var(--danger); white-space: pre-wrap; overflow-wrap: anywhere; }
+#code-dialog-title { overflow-wrap: anywhere; }
