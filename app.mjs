@@ -1107,6 +1107,13 @@ function appendWorkspacePreview(card, id) {
   if (rec && !tests.length) section.append(element('span', '自检未执行'));
   for (const suite of tests) {
     section.append(element('span', `${suite.suiteName || '自检'} · ${suite.passed}/${suite.total} · exit ${suite.exitCode}`));
+    if (suite.missingIds?.length) messages.push('自检未覆盖，需独立验收 ' + suite.missingIds.join('、'));
+    if (suite.unlabelled?.length) messages.push('用例缺少验收编号 ' + suite.unlabelled.join('、'));
+    for (const route of suite.httpCoverage ?? []) {
+      const line = `${route.method} ${route.path} · ${route.statuses.join(' / ') || '未请求'}`;
+      if (route.successful) section.append(element('span', line));
+      else messages.push(line);
+    }
     if (suite.status !== 'passed') messages.push(suite.stderr || suite.failures || suite.stdout);
   }
   if (messages.length) section.append(element('pre', messages.join('\n')));

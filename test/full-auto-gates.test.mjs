@@ -6,7 +6,9 @@ import test from 'node:test';
 import { IsolatedWorkspaceExecutor } from '../lib/runtime/workspace-executor.mjs';
 import { checkWorkspace, checkLayout, missingDomIds } from '../lib/runtime/static-check.mjs';
 import { bindEvidenceToTestMatrix, runNodeTestSuite } from '../lib/runtime/verification-runner.mjs';
-import { assertionContext, createDeepSeekAdapter, parseCodeBlocksOrJson } from '../lib/orchestration/auto-engine.mjs';
+import { assertionContext, createDeepSeekAdapter, FullAutoOrchestrator, parseCodeBlocksOrJson } from '../lib/orchestration/auto-engine.mjs';
+import { packageAndVerifyCleanDelivery } from '../lib/orchestration/delivery-agent.mjs';
+import { guardNoTestWeakening } from '../lib/orchestration/defect-ledger.mjs';
 import { ReworkEngine, classifyFailure, FAILURE_KINDS } from '../lib/orchestration/rework-engine.mjs';
 import { parseDesignSpec } from '../lib/orchestration/contract-freeze.mjs';
 import { previewSource } from '../lib/runtime/run-preview.mjs';
@@ -79,6 +81,108 @@ test('真实定时器挂起返回 124，诊断进入 stderr 和 TAP，计入代�
   assert.match(await readFile(result.evidencePath, 'utf8'), /server\.close/);
   const action = new ReworkEngine().decideNextAction({ taskId: 'T1', stage: 'review_rework', error: new Error(result.stderr) });
   assert.equal(action.action, 'rework');
+});
+
+test('前端相对导入的导出名必须存在，静态链接不运行模块，单改 HTML 仍检查 ID', async t => {
+  const executor = await workspace(t, {
+    'public/index.html': '<button id="send"></button>',
+    'public/app.js': "import { build } from './view.mjs'; document.querySelector('#send');",
+    'public/view.mjs': "throw Error('do not execute'); export const create = () => 1;",
+  });
+  const paths = await executor.listFiles();
+  assert.match((await checkWorkspace(executor, paths)).errors.join(), /public\/app\.js.*build/);
+  await executor.writeFileSafe('public/view.mjs', "throw Error('do not execute'); export const build = () => 1;");
+  assert.equal((await checkWorkspace(executor, paths)).status, 'passed');
+  await executor.writeFileSafe('public/index.html', '<button id="submit"></button>');
+  assert.deepEqual((await checkWorkspace(executor, ['public/index.html'])).missingIds, ['send']);
+});
+
+test('回归用例不能填补独立集成缺口，正则匹配不能冒充新增的测试', () => {
+  const rows = ['AC-01', 'AC-02'].map(acId => ({ acId, levels: ['api'] }));
+  const suites = [
+    { suiteName: 'acceptance', cases: [{ name: 'AC-01 创建', ok: true }] },
+    { suiteName: 'regression', cases: [{ name: 'AC-02 详情', ok: true }] },
+  ];
+  const matrix = bindEvidenceToTestMatrix(rows, suites, null, 'acceptance');
+  assert.deepEqual(matrix.map(r => r.status), ['passed', 'not_executed']);
+  assert.equal(matrix[1].matchedCases[0].suite, 'regression');
+  suites[0].cases.push({ name: 'AC-01..AC-02 smoke', ok: true }, { name: 'AC-02x typo', ok: true });
+  assert.equal(bindEvidenceToTestMatrix(rows, suites, null, 'acceptance')[1].status, 'not_executed');
+  assert.throws(() => guardNoTestWeakening("test('old', fn)", "/foo/.test(value)"), /禁止删除/);
+  assert.doesNotThrow(() => guardNoTestWeakening("test('a', fn); /foo/.test(value)", "test('a', fn)"));
+});
+
+test('集成 HTTP 证据区分静态路由、路径参数与错误状态，不保留实际标识和查询', async t => {
+  const executor = await workspace(t, {
+    'requests.test.mjs': `import test from 'node:test';
+      import assert from 'node:assert/strict';
+      import { createServer } from 'node:http';
+      test('AC-01 routes', async t => {
+        const srv = createServer((req, res) => {
+          res.writeHead(req.method === 'POST' ? 403 : 200);
+          res.end();
+        });
+        await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
+        t.after(() => new Promise(resolve => srv.close(resolve)));
+        const url = 'http://127.0.0.1:' + srv.address().port;
+        assert.equal((await fetch(url + '/books/all?key=private-value')).status, 200);
+        assert.equal((await fetch(url + '/books/private-id', {method:'POST'})).status, 403);
+      });`,
+  });
+  const apis = [{ method: 'GET', path: '/books/{id}' }, { method: 'GET', path: '/books/all' },
+    { method: 'POST', path: '/books/:id' }];
+  const suite = await runNodeTestSuite(executor, ['requests.test.mjs'], { apis, evidenceDir: executor.rootDir });
+  assert.equal(suite.status, 'passed', suite.stdout + suite.stderr);
+  assert.deepEqual(suite.httpCoverage.map(r => r.statuses), [[], [200], [403]]);
+  assert.deepEqual(suite.httpCoverage.map(r => r.successful), [false, true, false]);
+  const evidence = await readFile(suite.evidencePath, 'utf8');
+  assert.match(evidence, /HTTP POST \/books\/:id: 403/);
+  assert.doesNotMatch(evidence, /private-id|private-value|file:\/\//);
+});
+
+test('任务缺测试或用例缺少编号时先自动返工，自检通过后才调用独立评审', async t => {
+  const base = await workspace(t, {});
+  const prompts = [];
+  const testSource = "import test from 'node:test'; import assert from 'node:assert/strict'; import {inc} from './inc.mjs';\n";
+  const adapter = async ({ taskId, userPrompt }) => {
+    const reply = files => ({ data: { files }, usage: { prompt_tokens: 50, completion_tokens: 20 } });
+    if (taskId === 'WAVE0-CONTRACT') return reply([{ path: 'src/contracts/shared.mjs', content: 'export const version=1;' }]);
+    if (taskId === 'T1') {
+      prompts.push(JSON.parse(userPrompt).reworkInstruction);
+      if (prompts.length === 1) return reply([{ path: 'src/modules/m1/inc.mjs', content: 'export const inc=x=>x+1;' }]);
+      const source = testSource + "test('AC-01 zero',()=>assert.equal(inc(0),1));\n" +
+        `test('${prompts.length === 2 ? '' : 'AC-02 '}positive',()=>assert.equal(inc(4),5));`;
+      return reply([{ path: 'src/modules/m1/inc.test.mjs', content: source }]);
+    }
+    throw new Error('stop at ' + taskId);
+  };
+  const orch = new FullAutoOrchestrator({
+    baseRunsDir: base.rootDir, llmAdapter: adapter,
+    specText: '# Counter\n### M1 添加\n- AC-01 零值加一\n- AC-02 正数加一',
+  });
+  const snap = await orch.run();
+  assert.equal(snap.stopReason, 'stop at T1-REVIEW');
+  assert.equal(prompts.length, 3);
+  assert.match(prompts[1], /缺少可执行的任务自检/);
+  assert.match(prompts[2], /添加对应验收编号.*positive/);
+  assert.equal(snap.taskRecords.T1.selfTest.passed, 2);
+});
+
+test('干净环境虽然退出码为零，但复验缺失用例时不能生成交付 ZIP', async t => {
+  const executor = await workspace(t, {
+    'check.test.mjs': "import test from 'node:test'; import assert from 'node:assert/strict'; test('AC-01 sum',()=>assert.equal(2+2,4));",
+    'server.mjs': "import {createServer} from 'node:http'; createServer((req,res)=>res.end('ok')).listen(Number(process.env.PORT),'127.0.0.1');",
+  });
+  const archivePath = join(executor.rootDir, 'deliverable.zip');
+  const verification = await packageAndVerifyCleanDelivery({
+    executor, archivePath, entryServerFile: 'server.mjs', healthPath: '/health',
+    testFiles: ['check.test.mjs'], expectedCases: ['AC-01 sum', 'AC-02 removed'],
+  });
+  assert.equal(verification.testSummary.exitCode, 0);
+  assert.equal(verification.coldStartPassed, true);
+  assert.equal(verification.passed, false);
+  assert.match(verification.errors.join(), /用例清单/);
+  await assert.rejects(readFile(archivePath), { code: 'ENOENT' });
 });
 
 test('跳过的测试和浏览器截图均不能补齐缺失的编号用例', async t => {
@@ -193,6 +297,10 @@ test('计数断言失败时保留本用例早期回调和实际调用，不混�
   assert.equal(entry.measurement.variable, 'hits');
   assert.deepEqual(entry.measurement.references.map(r => r.line), [5, 6, 59]);
   assert.match(entry.measurement.references[1].source, /hits\+\+/);
+  const gap = entry.measurement.sincePreviousAssertion;
+  assert.equal(gap.previous.line, 59);
+  assert.deepEqual(gap.callbacksNotReferenced, ['count']);
+  assert.equal(gap.actions.trim(), 'await invoke(() => Promise.resolve());');
   assert.match(entry.context, /await invoke\(count\)/);
   assert.match(entry.context, /await invoke\(\(\) => Promise.resolve/);
   assert.doesNotMatch(entry.context, /previous|next/);
