@@ -1,11 +1,13 @@
 // Local verification only. Never construct a model adapter or read API credentials.
-import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { parseDesignSpec } from '../lib/orchestration/contract-freeze.mjs';
 import { IsolatedWorkspaceExecutor } from '../lib/runtime/workspace-executor.mjs';
 import { checkWorkspace, testPath } from '../lib/runtime/static-check.mjs';
-import { runNodeTestSuite, bindEvidenceToTestMatrix, runBrowserVisualSuite, matchesCriterion } from '../lib/runtime/verification-runner.mjs';
-import { parseLoadTarget, runLoadCheck } from '../lib/runtime/load-check.mjs';
+import { runNodeTestSuite, bindEvidenceToTestMatrix, matchesCriterion } from '../lib/runtime/verification-runner.mjs';
+import { verifyGeneratedUI, missingAccessChecks } from '../lib/runtime/browser-flow.mjs';
+import { runMeasuredLoad } from '../lib/runtime/load-evidence.mjs';
+import { parseLoadTarget } from '../lib/runtime/load-check.mjs';
 import { packageAndVerifyCleanDelivery } from '../lib/orchestration/delivery-agent.mjs';
 
 const [workspace, specPath, output] = process.argv.slice(2);
@@ -39,10 +41,19 @@ try {
   const testFiles = paths.filter(p => testPath.test(p));
   const acceptance = testFiles.filter(p => /^tests?\/acceptance[./]/.test(p));
   const regression = testFiles.filter(p => !acceptance.includes(p));
+  const srv = await executor.startServer({ entryFile: entryServerFile, healthPath });
+  report.health = srv.healthStatus;
+  const visual = await verifyGeneratedUI({ executor, url:srv.url, spec, apis:parsed.apis, evidenceDir });
+  await executor.stopAllServers();
+  report.visual = visual;
+  console.log('visual', visual.status, visual.viewports.map(v => v.width));
+  if (visual.status !== 'passed') throw new Error(visual.reason || '双视口检查失败');
   const suites = [];
   for (const [suiteName, files] of [['acceptance', acceptance], ['regression', regression]]) {
     if (!files.length && suiteName === 'regression') continue;
-    const suite = await runNodeTestSuite(executor, files, { evidenceDir, suiteName, timeoutMs: 45000 });
+    const suite = await runNodeTestSuite(executor, files, {
+      evidenceDir, suiteName, timeoutMs: 45000, apis: suiteName === 'acceptance' ? parsed.apis : [],
+    });
     suites.push(suite);
     console.log(suiteName, suite.passed, '/', suite.total);
     if (suite.status !== 'passed') throw new Error(suite.stderr || suite.stdout.slice(-2500));
@@ -51,14 +62,13 @@ try {
     }
   }
   report.tests = suites.map(({ suiteName, total, passed, failed, exitCode }) => ({ suiteName, total, passed, failed, exitCode }));
-  if (bindEvidenceToTestMatrix(parsed.testMatrix, [suites[0]]).some(r => r.status !== 'passed')) throw new Error('集成验收编号覆盖不足');
-  const srv = await executor.startServer({ entryFile: entryServerFile, healthPath });
-  report.health = srv.healthStatus;
-  const visual = await runBrowserVisualSuite({ url: srv.url, evidenceDir });
-  report.visual = visual;
-  console.log('visual', visual.status, visual.viewports.map(v => v.width));
-  if (visual.status !== 'passed') throw new Error(visual.reason || '双视口检查失败');
-  report.testMatrix = bindEvidenceToTestMatrix(parsed.testMatrix, suites, visual);
+  report.httpCoverage = suites[0].httpCoverage;
+  const denied = missingAccessChecks(spec, report.httpCoverage);
+  if (denied.length) throw new Error('缺少权限拒绝检查 ' + denied.join('、'));
+  const uncovered = report.httpCoverage.filter(r => !r.successful);
+  if (uncovered.length) throw new Error('未成功请求的规格接口 ' + uncovered.map(r => r.method + ' ' + r.path).join('、'));
+  if (bindEvidenceToTestMatrix(parsed.testMatrix, [suites[0]], null, 'acceptance').some(r => r.status !== 'passed')) throw new Error('集成验收编号覆盖不足');
+  report.testMatrix = bindEvidenceToTestMatrix(parsed.testMatrix, suites, visual, 'acceptance');
   if (report.testMatrix.some(r => r.status !== 'passed')) throw new Error('验收矩阵存在未通过项');
   await executor.writeFileSafe('docs/acceptance.json', JSON.stringify(report.testMatrix.map(r => ({
     ...r, evidenceRefs: r.evidenceRefs.map(path => 'evidence/' + basename(path)),
@@ -68,23 +78,26 @@ try {
     await executor.writeFileSafe('evidence/' + basename(path), await readFile(path), { binary: true });
   }
   for (const suite of suites) {
-    await executor.writeFileSafe('evidence/' + basename(suite.evidencePath), suite.stdout);
+    const tap = await readFile(suite.evidencePath, 'utf8');
+    await executor.writeFileSafe('evidence/' + basename(suite.evidencePath), tap.replaceAll(process.execPath, 'node'));
   }
   const pack = async name => {
-    const verification = await packageAndVerifyCleanDelivery({ executor, entryServerFile, healthPath, testFiles, archivePath: join(out, name + '.zip') });
+    const verification = await packageAndVerifyCleanDelivery({
+      executor, entryServerFile, healthPath, testFiles, archivePath: join(out, name + '.zip'),
+      loadEvidence: report.load ? {target, report:report.load} : null,
+      expectedCases: suites.flatMap(s => s.cases.map(c => c.name)),
+    });
     if (!verification.passed) throw new Error(verification.errors.join('；'));
     console.log('Cold start', verification.coldStartPassed, verification.testSummary, verification.archivePath);
     return verification;
   };
   if (target) {
-    report.preview = await pack('local-preview');
     report.status = 'load_running';
     await save();
     console.log('Local load check', target);
-    const fixture = JSON.parse(await executor.readFileSafe('tests/load-request.json'));
-    if (!parsed.apis.some(a => a.method === fixture.method && a.path === fixture.path)) throw new Error('压测路径不属于规格 API');
-    report.load = await runLoadCheck(srv.url, target, fixture, new AbortController().signal);
-    await executor.writeFileSafe('docs/load-report.json', JSON.stringify(report.load, null, 2));
+    const service = await executor.startServer({ entryFile:entryServerFile, healthPath });
+    report.load = await runMeasuredLoad({ executor, url:service.url, spec, apis:parsed.apis, signal:new AbortController().signal });
+    await executor.stopAllServers();
     if (!report.load.passed) throw new Error('P95 超过规格上限');
   }
   report.deliveryVerification = await pack('local-verified');

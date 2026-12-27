@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -143,6 +144,28 @@ try {
   assert.deepEqual(mobile.metrics.occludedButtons, [{ text: 'Last', blockedBy: 'DIV.banner' }]);
   assert.equal(mobile.interactiveResult.ok, true);
   assert.equal(desktop.status, 'passed');
+
+  // A catch-all HTML response can look like a working page while the module
+  // fails to load. Verify the response MIME and the missing stylesheet.
+  const broken = createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<button>Go</button><script type="module" src="/app.js"></script>');
+  });
+  await new Promise(resolve => broken.listen(0, '127.0.0.1', resolve));
+  try {
+    const result = await runBrowserVisualSuite({
+      url: 'http://127.0.0.1:' + broken.address().port,
+      publicFiles: ['public/app.js', 'public/styles.css'],
+      evidenceDir: join(scratch, 'invalid-assets'),
+      viewports: [{ name: 'desktop', width: 1440, height: 900 }],
+    });
+    assert.equal(result.status, 'failed');
+    const bad = result.viewports[0].badResources;
+    assert.ok(bad.some(r => r.pathname === '/app.js' && r.status === 200 && r.mimeType === 'text/html'));
+    assert.ok(bad.some(r => r.pathname === '/styles.css' && r.reason));
+  } finally {
+    await new Promise(resolve => broken.close(resolve));
+  }
   console.log('全自动交付工作台 & 双视口视觉 E2E 回归全部通过');
 } finally {
   server.kill();

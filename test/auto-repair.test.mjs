@@ -103,3 +103,38 @@ test('独立评审给出矛盾判定时保留 blocker，不允许到达上限后
   assert.match(state.stopReason, /无进展/);
   assert.equal(state.archivePath, null);
 });
+
+test('集成计数失败首轮就传递前后回调差异，修复观测后重新执行独立测试和干净回归', async t => {
+  const observer = `${acceptance}
+import { square } from '../public/app.js';
+test('AC-02 计算后通知监听器', () => {
+  let calls = 0;
+  const count = () => { calls++; };
+  const calculate = (value, notify) => notify(square(value));
+  calculate(2, count);
+  assert.equal(calls, 1);
+  calculate(3, () => {});
+  assert.equal(calls, 2);
+});`;
+  const sequence = [];
+  const state = await run(t, (id, input) => {
+    if (id === 'T1') return files({
+      'public/index.html': '<button id="compute">Go</button>', 'public/app.js': app, 'src/square.test.mjs': check,
+    });
+    if (id === 'T1-REVIEW') return { data: { verdict: 'pass', defects: [] } };
+    sequence.push(id);
+    if (id === 'INTEGRATION-ASSEMBLE') return files({
+      'package.json': '{"type":"module"}', 'src/server.mjs': entry, 'tests/main.test.mjs': observer,
+    });
+    const gap = input.failedAssertions[0].measurement.sincePreviousAssertion;
+    assert.deepEqual(gap.callbacksNotReferenced, ['count']);
+    assert.match(gap.actions, /calculate\(3, \(\) => \{\}\)/);
+    if (id === 'INTEGRATION-DIAGNOSE-2') return { data: { rootCause: '第二次未传入计数回调' } };
+    assert.equal(input.diagnosis.rootCause, '第二次未传入计数回调');
+    return files({ 'tests/main.test.mjs': observer.replace('calculate(3, () => {})', 'calculate(3, count)') });
+  });
+  assert.equal(state.status, 'delivered', state.stopReason);
+  assert.deepEqual(sequence, ['INTEGRATION-ASSEMBLE', 'INTEGRATION-DIAGNOSE-2', 'INTEGRATION-FIX-1']);
+  assert.equal(state.deliveryVerification.testSummary.passed, 3);
+  assert.equal(state.testMatrix.filter(r => r.status === 'passed').length, 2);
+});

@@ -6370,6 +6370,13 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     if (rec && !tests.length) section.append(element2("span", "\u81EA\u68C0\u672A\u6267\u884C"));
     for (const suite of tests) {
       section.append(element2("span", `${suite.suiteName || "\u81EA\u68C0"} \xB7 ${suite.passed}/${suite.total} \xB7 exit ${suite.exitCode}`));
+      if (suite.missingIds?.length) messages.push("\u81EA\u68C0\u672A\u8986\u76D6\uFF0C\u9700\u72EC\u7ACB\u9A8C\u6536 " + suite.missingIds.join("\u3001"));
+      if (suite.unlabelled?.length) messages.push("\u7528\u4F8B\u7F3A\u5C11\u9A8C\u6536\u7F16\u53F7 " + suite.unlabelled.join("\u3001"));
+      for (const route of suite.httpCoverage ?? []) {
+        const line = `${route.method} ${route.path} \xB7 ${route.statuses.join(" / ") || "\u672A\u8BF7\u6C42"}`;
+        if (route.successful) section.append(element2("span", line));
+        else messages.push(line);
+      }
       if (suite.status !== "passed") messages.push(suite.stderr || suite.failures || suite.stdout);
     }
     if (messages.length) section.append(element2("pre", messages.join("\n")));

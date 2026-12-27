@@ -78,7 +78,8 @@ function simulatedModel() {
 const scratch = await mkdtemp(join(tmpdir(),'auto-verify-'));
 const server = spawn(process.execPath, ['--input-type=module','-e',
   '('+simulatedModel.toString()+')();await import("./server.mjs")'], {
-  windowsHide:true, env:{...process.env, DEEPSEEK_MODEL:'deepseek-flash', SE_WORKFLOW_PORT:'0', DEEPSEEK_API_KEY:'local-fixture'},
+  windowsHide:true, env:{...process.env, DEEPSEEK_MODEL:'deepseek-flash', SE_WORKFLOW_PORT:'0',
+    SE_WORKFLOW_RUNS_DIR:join(scratch,'runs'), DEEPSEEK_API_KEY:'local-fixture'},
   stdio:['ignore','pipe','inherit'],
 });
 const closed = once(server,'close');

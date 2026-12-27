@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -86,18 +86,20 @@ export function findBrowserExecutable({ explicitPath, simulateMissing = false } 
   throw err;
 }
 
-async function waitForDevtools(port, timeoutMs = 15000) {
+async function waitForDevtools(profileDir, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
-      if (response.ok) return await response.json();
+      const [port, endpoint] = (await readFile(join(profileDir, 'DevToolsActivePort'), 'utf8')).split(/\r?\n/);
+      if (/^\d+$/.test(port) && /^\/devtools\/browser\/[\w-]+$/.test(endpoint)) {
+        return `ws://127.0.0.1:${port}${endpoint}`;
+      }
     } catch {
       // DevTools port still starting.
     }
     await sleep(100);
   }
-  throw new Error(`等待浏览器 DevTools 端口 ${port} 超时`);
+  throw new Error('等待浏览器写入 DevToolsActivePort 超时');
 }
 
 function connectSocket(webSocketUrl) {
@@ -162,14 +164,11 @@ function connectSocket(webSocketUrl) {
   });
 }
 
-let nextPortSeed = 9400 + Math.floor(Math.random() * 400);
-
 export async function launchHeadlessBrowser({
   executable,
   profileDir,
   downloadDir,
 } = {}) {
-  const port = nextPortSeed++;
   await mkdir(profileDir, { recursive: true });
   const args = [
     '--headless=new',
@@ -181,7 +180,7 @@ export async function launchHeadlessBrowser({
     '--disable-features=Translate,msEdgeSidebar',
     '--force-device-scale-factor=1',
     `--user-data-dir=${profileDir}`,
-    `--remote-debugging-port=${port}`,
+    '--remote-debugging-port=0',
     'about:blank',
   ];
   const proc = spawn(executable, args, { stdio: 'ignore', windowsHide: true, detached: false });
@@ -202,8 +201,8 @@ export async function launchHeadlessBrowser({
   let version;
   let browserConn;
   try {
-    version = await waitForDevtools(port);
-    browserConn = await connectSocket(version.webSocketDebuggerUrl);
+    browserConn = await connectSocket(await waitForDevtools(profileDir));
+    version = await browserConn.send('Browser.getVersion');
   } catch (err) {
     try { proc.kill('SIGKILL'); } catch {}
     await exitPromise;
@@ -259,6 +258,7 @@ export async function launchHeadlessBrowser({
         url: params.response?.url ?? req?.url ?? '',
         pathname: (() => { try { return new URL(params.response?.url ?? '').pathname; } catch { return req?.pathname ?? ''; } })(),
         status: params.response?.status ?? 0,
+        mimeType: params.response?.mimeType ?? '',
         at: Date.now(),
       });
     };
@@ -406,8 +406,10 @@ export async function launchHeadlessBrowser({
         await writeFile(outPath, Buffer.from(shot.data, 'base64'));
       };
 
-      await browserConn.send('Page.navigate', { url }, sessionId);
-      await waitFor("document.readyState === 'complete'");
+      const navigation = await browserConn.send('Page.navigate', { url }, sessionId);
+      if (navigation.errorText) throw new Error(`页面导航失败 ${new URL(url).origin} ${navigation.errorText}`);
+      await waitFor(url === 'about:blank' ? "document.readyState === 'complete'" :
+        "location.href !== 'about:blank' && document.readyState === 'complete'");
       await evaluate('document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => true);
       if (initialSelector) {
         await waitForSelector(initialSelector);
@@ -472,7 +474,7 @@ export async function launchHeadlessBrowser({
   }
 
   return {
-    browserVersion: version?.Browser ?? 'unknown',
+    browserVersion: version?.product ?? 'unknown',
     withPage,
     close,
   };

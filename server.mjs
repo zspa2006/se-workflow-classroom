@@ -21,6 +21,18 @@ const autoRuns = new Map();
 const autoRunsDir = process.env.SE_WORKFLOW_RUNS_DIR || join(fileURLToPath(new URL('.', import.meta.url)), '.se-workflow-runs');
 
 const portable = isSea();
+// Static assets are served from disk even by an old Node process. Capture
+// the backend revision at startup so a launcher cannot reuse stale code.
+const engineRevision = portable ? 'portable' : await (async () => {
+  const hash = createHash('sha256');
+  for (const name of ['server.mjs', 'case/verify/browser.mjs', 'lib/orchestration/auto-engine.mjs',
+    'lib/orchestration/generation-rules.mjs', 'lib/orchestration/delivery-agent.mjs',
+    'lib/runtime/browser-flow.mjs', 'lib/runtime/load-check.mjs', 'lib/runtime/load-evidence.mjs',
+    'lib/runtime/verification-runner.mjs', 'lib/runtime/static-check.mjs', 'lib/runtime/http-observer.mjs']) {
+    hash.update(await readFile(new URL(name, import.meta.url)));
+  }
+  return hash.digest('hex').slice(0,16);
+})();
 const host = '127.0.0.1';
 const port = portable ? 0 : Number(process.env.SE_WORKFLOW_PORT || 8765);
 const model = process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-flash';
@@ -346,7 +358,7 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === 'GET' && req.url === '/api/status') {
     return json(res, 200, {
-      model, configured: !fromFile && Boolean(configuredKey),
+      model, configured: !fromFile && Boolean(configuredKey), engineRevision,
     });
   }
   // ===== 一键全自动编排 API（/api/auto/runs*） =====
@@ -526,7 +538,7 @@ function openWorkbench(url) {
 }
 
 // Only the interactive launcher may reuse a listener. Tests and CLI jobs need their own server.
-async function sameWorkbench(url) {
+async function runningWorkbench(url) {
   const options = {redirect:'error', signal:AbortSignal.timeout(3000)};
   try {
     const status = await fetch(url + 'api/status', options);
@@ -538,7 +550,7 @@ async function sameWorkbench(url) {
       const response = await fetch(url + file, options);
       if (!response.ok || !local.equals(Buffer.from(await response.arrayBuffer()))) return false;
     }
-    return true;
+    return info.engineRevision === engineRevision ? 'current' : 'stale';
   } catch {
     return false;
   }
@@ -549,7 +561,13 @@ server.listen(port, host, () => {
 }).on('error', async error => {
   if (error.code === 'EADDRINUSE') {
     const url = 'http://' + host + ':' + port + '/';
-    if (process.argv.includes('--open') && await sameWorkbench(url)) {
+    const running = process.argv.includes('--open') && await runningWorkbench(url);
+    if (running === 'stale') {
+      console.log('Older workbench found. Starting the current engine on a separate local port.');
+      server.listen(0, host);
+      return;
+    }
+    if (running === 'current') {
       console.log('Reusing the running workbench.');
       openWorkbench(url);
       return;

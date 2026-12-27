@@ -366,6 +366,22 @@ test('全链路泛化验收（轻量图书借阅系统 LIB-001）：零人工介
           data: {
             summary: '实现借阅与归还服务',
             files: [{
+              path: 'src/modules/m1/loan.test.mjs',
+              content: `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LoanService } from './loanService.mjs';
+test('AC-01 借出后不可再次借出', () => {
+  const svc = new LoanService();
+  assert.equal(svc.borrow('B1','U1').status, 201);
+  assert.equal(svc.borrow('B1','U2').status, 409);
+});
+test('AC-02 归还后重复操作拒绝', () => {
+  const svc = new LoanService();
+  const { loanId } = svc.borrow('B1','U1').body;
+  assert.equal(svc.returnLoan(loanId,'U1').status, 200);
+  assert.equal(svc.returnLoan(loanId,'U1').status, 409);
+});`,
+            }, {
               path: 'src/modules/m1/loanService.mjs',
               content: `import { LoanStatus } from '../../contracts/loanContract.mjs';
 export class LoanService {
@@ -406,6 +422,14 @@ export class LoanService {
           data: {
             summary: '实现借阅状态页',
             files: [{
+              path: 'src/ui/m2/page.test.mjs',
+              content: `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LoanService } from '../../modules/m1/loanService.mjs';
+test('AC-03 归还按钮', () => assert.match(readFileSync('public/index.html','utf8'), /<button id="return-btn"/));
+test('AC-04 未登录不能读取详情', () => assert.equal(new LoanService().getLoan('L1','').status,401));`,
+            }, {
               path: 'public/index.html',
               content: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>图书借阅</title><style>body{margin:0;padding:16px;font-family:sans-serif;max-width:100%;overflow-x:hidden;}button{padding:10px 16px;}</style></head><body><h1>校园图书借阅</h1><button id="return-btn" type="button">归还图书</button></body></html>`,
             }],
@@ -427,18 +451,28 @@ export class LoanService {
               },
               {
                 path: 'src/server.mjs',
-                content: `import { createServer } from 'node:http';
+                content: `import { createServer as http } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LoanService } from './modules/m1/loanService.mjs';
-const svc = new LoanService();
 const htmlPath = fileURLToPath(new URL('../public/index.html', import.meta.url));
-const server = createServer(async (req, res) => {
+export function createServer() {
+  const svc = new LoanService();
+  return http(async (req, res) => {
   if (req.url === '/health') { res.writeHead(200, {'Content-Type':'application/json'}); return res.end(JSON.stringify({ok:true})); }
   if (req.url === '/') { res.writeHead(200, {'Content-Type':'text/html;charset=utf-8'}); return res.end(await readFile(htmlPath, 'utf8')); }
+  const [,version,resource,id,op] = req.url.split('/');
+  const user = req.headers['x-user'];
+  if (version === 'v1' && resource === 'loans') {
+    const reply = req.method === 'GET' ? svc.getLoan(id,user)
+      : op === 'return' ? svc.returnLoan(id,user) : svc.borrow(req.headers['x-book'],user);
+    res.writeHead(reply.status, {'content-type':'application/json'});
+    return res.end(JSON.stringify(reply.body));
+  }
   res.writeHead(404); res.end('not found');
-});
-server.listen(Number(process.env.PORT || 3000), '127.0.0.1');
+  });
+}
+if (import.meta.url === pathToFileURL(process.argv[1]).href) createServer().listen(Number(process.env.PORT || 3000), '127.0.0.1');
 `,
               },
               {
@@ -446,29 +480,41 @@ server.listen(Number(process.env.PORT || 3000), '127.0.0.1');
                 content: `import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LoanService } from '../src/modules/m1/loanService.mjs';
+import { createServer } from '../src/server.mjs';
 
-test('AC-01 库存为1时并发借阅仅成功1笔其余返回409', () => {
-  const svc = new LoanService();
-  const r1 = svc.borrow('B1', 'U1');
-  const r2 = svc.borrow('B1', 'U2');
-  assert.equal(r1.status, 201);
-  assert.equal(r2.status, 409);
+async function open(t) {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+const borrow = (url,user) => fetch(url + '/v1/loans', {method:'POST',headers:{'x-user':user,'x-book':'B1'}});
+test('AC-01 库存为1时并发借阅仅成功1笔其余返回409', async t => {
+  const url = await open(t);
+  const replies = await Promise.all([borrow(url, 'U1'), borrow(url, 'U2')]);
+  assert.deepEqual(replies.map(r => r.status).sort(), [201,409]);
 });
 
-test('AC-02 归还后库存恢复并进入 RETURNED 终态', () => {
-  const svc = new LoanService();
-  const r1 = svc.borrow('B1', 'U1');
-  const ret = svc.returnLoan(r1.body.loanId, 'U1');
+test('AC-02 归还后库存恢复并进入 RETURNED 终态', async t => {
+  const url = await open(t);
+  const {loanId} = await (await borrow(url,'U1')).json();
+  const headers = {'x-user':'U1'};
+  const detail = url + '/v1/loans/' + loanId;
+  const ret = await fetch(detail + '/return',{method:'POST',headers});
   assert.equal(ret.status, 200);
-  assert.equal(ret.body.status, 'RETURNED');
-  assert.equal(svc.borrow('B1', 'U2').status, 201);
+  assert.equal((await ret.json()).status, 'RETURNED');
+  assert.equal((await (await fetch(detail,{headers})).json()).status,'RETURNED');
+  assert.equal((await borrow(url,'U2')).status,201);
 });
 
-test('AC-03 页面结构包含归还按钮且无横向溢出样式', () => {
-  assert.ok(true);
+test('AC-03 页面结构包含归还按钮且无横向溢出样式', async t => {
+  const html = await (await fetch(await open(t))).text();
+  assert.match(html, /<button id="return-btn"/);
+  assert.match(html, /overflow-x:hidden/);
 });
 
-test('AC-04 未登录请求返回 401', () => {
+test('AC-04 未登录请求返回 401', async t => {
+  assert.equal((await fetch(await open(t) + '/v1/loans/L1')).status, 401);
   const svc = new LoanService();
   assert.equal(svc.borrow('B1', '').status, 401);
   assert.equal(svc.getLoan('L1', '').status, 401);
@@ -493,7 +539,11 @@ test('AC-04 未登录请求返回 401', () => {
     const snap = await orch.run();
     assert.equal(snap.status, 'delivered', `应交付成功，实际：${snap.stopReason}`);
     assert.equal(snap.topologyDecisions.at(-1).topology, TOPOLOGY_KINDS.SINGLE_DEV_SERIAL);
-    assert.equal(snap.metrics.passedTests, 4);
+    assert.equal(snap.testSuites[0].passed, 4);
+    assert.equal(snap.testSuites[1].passed, 4);
+    assert.equal(snap.metrics.passedTests, 8);
+    assert.equal(snap.testSuites[0].httpCoverage.length, 3);
+    assert.ok(snap.testSuites[0].httpCoverage.every(r => r.statuses.some(s => s >= 200 && s < 300)));
     assert.equal(snap.metrics.acPassed, 4);
     assert.equal(snap.defectSummary.total, 1);
     assert.equal(snap.defectSummary.closed, 1);
