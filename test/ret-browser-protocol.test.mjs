@@ -3,8 +3,23 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { scenarioRule } from '../lib/orchestration/generation-rules.mjs';
 import { stepDiagnostic } from '../lib/runtime/browser-flow.mjs';
+import { extraButtonFeedback, layoutFeedback } from '../lib/runtime/ret-visual.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
+const baselines = JSON.parse(await readFile(new URL('../spec/cases/ret-001/baseline-v11/measurements.json', import.meta.url), 'utf8'));
+
+test('锁定图保留详情刷新，员工队列提示额外常驻按钮和重复控件', () => {
+  const refresh={label:'刷新', x:16, y:474};
+  assert.equal(extraButtonFeedback(baselines['returns-390.png'].items,[refresh],'/returns/R001'),'');
+  assert.match(extraButtonFeedback(baselines['returns-390.png'].items,[refresh,refresh],'/returns/R001'),/多出按钮/);
+  for (const route of ['warehouse','review','reconcile']) {
+    for(const width of [390,1440]) {
+      const items=baselines[route+'-'+width+'.png'].items;
+      assert.match(extraButtonFeedback(items,[refresh],'/'+route),/刷新.*16,474.*版本冲突/);
+    }
+  }
+  assert.match(layoutFeedback({problems:[],pixels:390,bounds:[0,55,389,55],size:[390,844]}),/顶栏/);
+});
 
 test('RET-001 生成页与测试计划共享员工队列和买家详情协议，不影响其他规格', () => {
   for (const role of ['frontend', 'integration']) {
