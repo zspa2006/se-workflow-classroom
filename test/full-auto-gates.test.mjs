@@ -196,6 +196,28 @@ test('跳过的测试和浏览器截图均不能补齐缺失的编号用例', as
   assert.deepEqual(bindEvidenceToTestMatrix(rows, [suite], visual).map(r => r.status), ['not_executed', 'passed', 'not_executed']);
 });
 
+test('响应正文一直未完成时遵守剩余总时限，保留一次用量，不触发额外付费重试', async t => {
+  const base = await workspace(t,{});
+  let calls = 0;
+  const adapter = createDeepSeekAdapter({apiKey:'fixture',fetchImpl:async (_, {signal})=>{
+    calls++;
+    return {ok:true,json:()=>new Promise((_, reject)=>{
+      signal.addEventListener('abort',()=>reject(new Error('terminated')), {once:true});
+    })};
+  }});
+  const orch = new FullAutoOrchestrator({
+    baseRunsDir:base.rootDir, specText:'# Counter\n### M1 添加\n- AC-01 零值加一',
+    llmAdapter:adapter, limits:{maxDurationMs:1200},
+  });
+  const result = await orch.run();
+  assert.equal(result.status,'failed');
+  assert.match(result.stopReason,/总执行时间上限/);
+  assert.equal(calls,1);
+  assert.equal(result.budget.totalUsage.calls,1);
+  assert.equal(result.budget.totalUsage.unknown,1);
+  assert.equal(result.logs.some(log=>log.message.includes('退避重试')),false);
+});
+
 test('文件块协议解析多文件，拒绝截断的最后一个文件和被模型截断的响应', async () => {
   const block = '<<<FILE path="a.js">>>\nlet a = 1;\n<<<END_FILE>>>';
   assert.equal(parseCodeBlocksOrJson(block + '\n' + block.replace('a.js', 'b.js')).files.length, 2);
