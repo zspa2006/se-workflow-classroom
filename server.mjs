@@ -29,6 +29,7 @@ const engineRevision = portable ? 'portable' : await (async () => {
   const hash = createHash('sha256');
   for (const name of ['server.mjs', 'lib/spec-paths.mjs', 'lib/orchestration/contract-freeze.mjs', 'case/verify/browser.mjs', 'lib/orchestration/auto-engine.mjs',
     'lib/orchestration/generation-rules.mjs', 'lib/orchestration/delivery-agent.mjs',
+    'lib/orchestration/ret-ui-repair.mjs', 'lib/orchestration/rework-engine.mjs',
     'lib/runtime/browser-flow.mjs', 'lib/runtime/load-check.mjs', 'lib/runtime/load-evidence.mjs',
     'lib/runtime/ret-routes.mjs', 'lib/runtime/ret-visual.mjs', 'lib/runtime/model-fetch.mjs',
     'lib/orchestration/budget-store.mjs',
