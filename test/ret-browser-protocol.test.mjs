@@ -1,12 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { scenarioRule } from '../lib/orchestration/generation-rules.mjs';
-import { stepDiagnostic, queueReadSteps } from '../lib/runtime/browser-flow.mjs';
+import { alignReturnIdWidth, scenarioRule } from '../lib/orchestration/generation-rules.mjs';
+import { stepDiagnostic, queueReadSteps, expandStepId } from '../lib/runtime/browser-flow.mjs';
 import { reviewFilterLabels } from '../lib/runtime/ret-routes.mjs';
 import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback } from '../lib/runtime/ret-visual.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
+
+test('M1 序号只在冻结首单与生成格式明确冲突时对齐，不改其他编号、契约或测试', () => {
+  const content = [
+    'function nextReturnId(store) {',
+    '  const n = store.returns.size + 1;',
+    "  const id = `R${String(n).padStart(4, '0')}`;",
+    '  return id;',
+    '}',
+    "const eventId = `R${String(n).padStart(4, '0')}`;",
+  ].join('\n');
+  const file = {path:'src/modules/m1/index.mjs',content};
+  const contracts = [{content:"const demo = {returnId: 'R001'}"}];
+  const fixed = alignReturnIdWidth(file,contracts);
+  assert.equal(fixed,content.replace('padStart(4','padStart(3'));
+  assert.equal(alignReturnIdWidth({...file,content:fixed},contracts),fixed);
+  assert.equal(alignReturnIdWidth(file,[]),content);
+  assert.equal(alignReturnIdWidth(file,[...contracts,{content:'returnId: "R0001"'}]),content);
+  for (const path of ['src/modules/m4/index.mjs','src/modules/m1/index.test.mjs','src/contracts/shared.mjs']) {
+    assert.equal(alignReturnIdWidth({path,content},contracts),content);
+  }
+  const ambiguous = [content,content].join('\n');
+  assert.equal(alignReturnIdWidth({...file,content:ambiguous},contracts),ambiguous);
+});
+
+test('捕获的主键用于动态按钮和断言，保留前导零，拒绝未捕获和选择器注入', () => {
+  assert.equal(expandStepId('#inspectFail-{{id}}','R0001',true),'#inspectFail-R0001');
+  assert.equal(expandStepId('单号 {{id}}，流水 {{id}}','$&.1'),'单号 $&.1，流水 $&.1');
+  assert.equal(expandStepId('#row-{{id}}','R:1,#x',true),'#row-R\\3a 1\\2c \\23 x');
+  assert.equal(expandStepId('#{{id}}','12',true),'#\\31 2');
+  assert.equal(expandStepId('#apply',undefined,true),'#apply');
+  assert.throws(() => expandStepId('#{{id}}',undefined,true),/尚未捕获/);
+});
 
 test('客服筛选支持等义标签，仍拒绝缺失、禁用、重名或等值的选项', () => {
   const timeout = {label:'超时', value:'TIMEOUT'};
