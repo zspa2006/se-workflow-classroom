@@ -5,7 +5,8 @@ import { alignReturnIdWidth, scenarioRule } from '../lib/orchestration/generatio
 import { stepDiagnostic, queueReadSteps, expandStepId } from '../lib/runtime/browser-flow.mjs';
 import { reviewFilterLabels } from '../lib/runtime/ret-routes.mjs';
 import { FullAutoOrchestrator } from '../lib/orchestration/auto-engine.mjs';
-import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback } from '../lib/runtime/ret-visual.mjs';
+import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback, initialStateFeedback } from '../lib/runtime/ret-visual.mjs';
+import { ReworkEngine } from '../lib/orchestration/rework-engine.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
 
@@ -85,6 +86,35 @@ test('仅 RET-001 v1.1 对应模块收到约定，退款与联调共享独立回
   assert.match(scenarioRule(spec,'frontend'),/验货前.*查询列表/);
 });
 const baselines = JSON.parse(await readFile(new URL('../spec/cases/ret-001/baseline-v11/measurements.json', import.meta.url), 'utf8'));
+
+test('相同报错前缀下通过图数从 2 到 6 是进展，来回振荡和总次数仍熔断', () => {
+  const engine = new ReworkEngine({maxNoProgress:2, maxTotalReworks:6});
+  const decide = (matchedViews,taskId='T5') => engine.decideNextAction({
+    taskId,stage:'review_rework',matchedViews,error:new Error('AC-09 申请页仍有像素差异'),
+  });
+  decide(2);
+  decide(2);
+  assert.equal(engine.trackerFor('T5').noProgressCount,1);
+  assert.notEqual(decide(6).action,'circuit_break');
+  assert.equal(engine.trackerFor('T5').noProgressCount,0);
+  decide(2);
+  assert.equal(decide(6).action,'circuit_break');
+  for (let i=1;i<=6;i++) assert.notEqual(decide(i,'other').action,'circuit_break');
+  assert.equal(decide(7,'other').action,'circuit_break');
+});
+
+test('识别仓库按钮误禁用及仅申请页标题行的 4px 偏移', () => {
+  const bad = [{label:'合格',disabled:true},{label:'不合格',disabled:true}];
+  assert.match(initialStateFeedback('/warehouse',bad,[],[]),/禁用.*pending.*409/);
+  assert.equal(initialStateFeedback('/warehouse',[{label:'合格',disabled:false}],[],[]),'');
+  assert.equal(initialStateFeedback('/review',bad,[],[]),'');
+  assert.match(initialStateFeedback('/reconcile',[{label:'核实成功',disabled:false}],[],[]),/两个输入框/);
+  assert.equal(initialStateFeedback('/reconcile',[{label:'核实成功',disabled:true}],[],[]),'');
+  const ref = baselines['apply-390.png'].items;
+  const items = ref.map(([s,x,y])=>[s,x,y+(s==='订单信息'?2:4)]);
+  assert.match(initialStateFeedback('/apply',[],ref,items),/30px.*26px/);
+  assert.equal(initialStateFeedback('/apply',[],ref,ref),'');
+});
 
 test('指出首个缺失间距的相邻容器，不推断负边距或重复移动后续行', () => {
   const ref = [['证据',33,367],['裁决理由',33,405],['TEXTAREA',33,435]];
