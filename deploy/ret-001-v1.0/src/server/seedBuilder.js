@@ -37,6 +37,8 @@ function buildSeedOrderLines(baseMs) {
     makeLine('OL-SEED-REVIEW', 'ORD-SEED-003', 'BUYER-1', 12900, hoursAgoIso(baseMs, 24), true, '种子待复核商品'),
     makeLine('OL-SEED-RECON', 'ORD-SEED-004', 'BUYER-1', 5600, hoursAgoIso(baseMs, 24), true, '种子待对账商品'),
 
+    { ...makeLine('L001', 'ORDER-001', 'BUYER-1', 12900, hoursAgoIso(baseMs, 24), true, '退货演示订单'), evidenceRef: 'E001' },
+    makeLine('OL-EDGE-FUTURE', 'ORD-EDGE-004', 'BUYER-1', 12900, hoursAgoIso(baseMs, -1), true, '申请早于签收'),
     // Open lines available for interactive demos & verification
     makeLine('OL-DEMO-12900', 'ORD-DEMO-001', 'BUYER-1', 12900, hoursAgoIso(baseMs, 24), true, '演示订单 · 正常退款 ¥129.00'),
     makeLine('OL-DEMO-TIMEOUT', 'ORD-DEMO-002', 'BUYER-1', 12900, hoursAgoIso(baseMs, 24), true, '演示订单 · 超时转人工 ¥129.00'),

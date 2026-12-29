@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RET-001 v1.1 本地演示</title><link rel="stylesheet" href="/returns.css">
+<style>a { color:#185ADB; text-underline-offset:4px } nav { display:flex; flex-wrap:wrap; gap:16px } </style></head>
+<body><header><div><strong>退货与退款</strong>RET-001 v1.1</div></header>
+<main><h1>本地演示</h1><section><h2>申请和验货</h2>
+<p>各入口使用对应的本地演示账号。先提交退货申请，再到仓库验货。回到退货进度页点“刷新”查看结果。退款使用模拟渠道。</p>
+<nav><a href="/apply" target="_blank">申请退货</a><a href="/warehouse" target="_blank">待验货</a>
+<a href="/review" target="_blank">验货争议</a><a href="/reconcile" target="_blank">退款对账</a></nav>
+<p>首笔申请使用订单行 L001。验货合格将自动退款，不合格则转客服裁决。</p></section>
+<section><h2>查询与边界案例</h2><nav><a href="/apply?line=L001">首笔申请或进度</a>
+<a href="/returns/RET-000002">已退款示例</a><a href="/apply?line=OL-EDGE-EXPIRED">超期申请</a>
+<a href="/apply?line=OL-EDGE-UNSIGNED">未签收申请</a><a href="/demo">原版多角色控制台</a></nav>
+<p>预置对账单 RET-000004 的模拟渠道流水号为 P004，回执引用可填 E004。错误的流水号会保留挂起状态。</p></section></main></body></html>

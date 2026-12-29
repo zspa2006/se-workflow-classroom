@@ -1,0 +1,76 @@
+{
+  "environment": {
+    "windows": "Windows 11 Home China",
+    "build": "10.0.26300",
+    "chrome": "161.0.8219.4",
+    "dpr": 1,
+    "zoom": 100,
+    "fonts": [
+      "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+      "4508821b3dffe01f0ef5e5326a3e60df705a44633858811f67b6982dce3f6ee6"
+    ]
+  },
+  "screens": [
+    {
+      "name": "apply-390.png",
+      "sha256": "b2b3300f3b5320e72ee08e1ceb411c58cc908bef131747d7a99c80826b4aba45",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "returns-390.png",
+      "sha256": "a64be2b69b0fe45957daf14941159192b6764708b80b1f888d7e92f858cc3f6d",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "warehouse-390.png",
+      "sha256": "e712b823aa273bb18e0077749c82181fef37db92953a6f4b257474b6f156e507",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "review-390.png",
+      "sha256": "1b51f5b1736c1675e7c77a8749e2814e0af65c00bdf745210c497a2e1158673f",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "reconcile-390.png",
+      "sha256": "e19b2a2670cfcc2ef8e6ed561455ea096e0aefb48a77350b24f356b7da77c137",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "apply-1440.png",
+      "sha256": "42dc8af5b26b2cb37c6ec40c33f2c2f64d220f9a31897315483e48052a08aeb3",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "returns-1440.png",
+      "sha256": "9c49ad5519faab4dde506728043342d2b8cd3e786b5196a3cb523bb1a07d1d71",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "warehouse-1440.png",
+      "sha256": "748d7036bf456cf81e70e475f2dee266b21e36a0b7c3bf09cdeb6667f03d0eea",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "review-1440.png",
+      "sha256": "338273850500392e0717998bbd9a68323c3eb33021862bf4599dae2ed7c92e6f",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "reconcile-1440.png",
+      "sha256": "eec8b2a730b09cb913476f3d285aab68bfed1eb9f7edde3cecb03535bdeacac3",
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "approvedAt": "2026-12-27T08:24:49.117Z"
+}

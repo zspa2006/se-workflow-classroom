@@ -7,7 +7,11 @@
     "verify:full": "node verify/start.cjs --full",
     "verify:gate": "node verify/verify.cjs RET-001",
     "start": "node start.mjs",
-    "test:integration": "node scripts/role4-verify.mjs"
+    "test:integration": "node scripts/role4-verify.mjs",
+    "start:v11": "node start.mjs --v11",
+    "verify:v11:full": "node verify/check-v11.mjs --full",
+    "verify:v11:load": "node verify/measured-v11.mjs",
+    "verify:v11": "node verify/check-v11.mjs"
   },
   "dependencies": {
     "esbuild": "^0.25.12",
@@ -16,5 +20,9 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0"
   }
 }

@@ -1,0 +1,1 @@
+{"method":"POST","path":"/v1/returns","headers":{"Idempotency-Key":"ret-{{client}}"},"body":{"orderLineId":"LOAD-{{client}}","reasonCode":"DAMAGED"},"responseIdPath":"returnId"}
