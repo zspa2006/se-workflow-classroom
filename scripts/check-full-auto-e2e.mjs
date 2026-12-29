@@ -75,6 +75,15 @@ try {
     assert.equal(await page.evaluate('document.querySelector("#workspace-auto")'), null);
     assert.deepEqual(page.getTelemetry().pageErrors, []);
   });
+  const restore = (id, options = {}, origin = url.slice(0, -1)) => fetch(url + 'api/auto/runs', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin },
+    body: JSON.stringify({ specText: 'RET-001 v1.1 续跑请求必须先校验原检查点', resumeRunId: id, ...options }),
+  });
+  assert.equal((await restore('../run-01234567')).status, 400);
+  assert.equal((await restore('run-01234567', {}, 'https://other.invalid')).status, 403);
+  assert.equal((await restore('run-01234567')).status, 401);
+  assert.equal((await restore('run-01234567', {apiKey:'preview-fixture'})).status, 409);
+  assert.deepEqual((await (await fetch(url + 'api/auto/runs')).json()).runs, []);
   const sample = await fetch(url + 'api/auto/runs', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ apiKey: 'preview-fixture', specText: '# 预览回归\n\n### M1 数量\n提供自增函数。\n- AC-01 输入数字加一。' }),

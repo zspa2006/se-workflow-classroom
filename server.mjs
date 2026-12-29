@@ -16,8 +16,10 @@ import { agentForTask, validateAgentOutput, validateInspection, contextIds, merg
 import { recordEvent, takeStructuredEvents, EVENT_TYPES, REASON_CODES } from './observability.mjs';
 import { completedRun, listRuns, previewSource } from './lib/runtime/run-preview.mjs';
 import { FullAutoOrchestrator } from './lib/orchestration/auto-engine.mjs';
+import { modelFetch } from './lib/runtime/model-fetch.mjs';
 
 const autoRuns = new Map();
+const restoring = new Set();
 const autoRunsDir = process.env.SE_WORKFLOW_RUNS_DIR || join(fileURLToPath(new URL('.', import.meta.url)), '.se-workflow-runs');
 
 const portable = isSea();
@@ -27,8 +29,10 @@ const engineRevision = portable ? 'portable' : await (async () => {
   const hash = createHash('sha256');
   for (const name of ['server.mjs', 'lib/spec-paths.mjs', 'lib/orchestration/contract-freeze.mjs', 'case/verify/browser.mjs', 'lib/orchestration/auto-engine.mjs',
     'lib/orchestration/generation-rules.mjs', 'lib/orchestration/delivery-agent.mjs',
+    'lib/orchestration/ret-ui-repair.mjs', 'lib/orchestration/rework-engine.mjs',
     'lib/runtime/browser-flow.mjs', 'lib/runtime/load-check.mjs', 'lib/runtime/load-evidence.mjs',
-    'lib/runtime/ret-routes.mjs', 'lib/runtime/ret-visual.mjs',
+    'lib/runtime/ret-routes.mjs', 'lib/runtime/ret-visual.mjs', 'lib/runtime/model-fetch.mjs',
+    'lib/orchestration/budget-store.mjs',
     'lib/runtime/verification-runner.mjs', 'lib/runtime/static-check.mjs', 'lib/runtime/http-observer.mjs']) {
     hash.update(await readFile(new URL(name, import.meta.url)));
   }
@@ -133,7 +137,7 @@ async function generate(prompt, input, validate, apiKey, signal, maxTokens, mete
   for (let attempt = 0; attempt < attempts; attempt++) {
     signal.throwIfAborted();
     const settle = meter.reserve(messages,maxTokens);
-    const reply = await fetch(endpoint, {
+    const reply = await modelFetch(endpoint, {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey},
       signal,
@@ -382,24 +386,45 @@ const server = createServer(async (req, res) => {
         return json(res, 400, { error: '请提供不少于 20 字的设计规格正文' });
       }
       const apiKey = suppliedKey || configuredKey;
-      const reviewRun = process.env.SE_RESUME_REVIEW_RUN_ID;
-      if (reviewRun && (!/^run-[0-9a-f]{8}$/.test(reviewRun) || autoRuns.has(reviewRun))) {
-        return json(res,409,{error:'无效或正在使用的检查点'});
+      const reviewRun = payload.resumeRunId ?? process.env.SE_RESUME_REVIEW_RUN_ID;
+      if (Object.hasOwn(payload, 'resumeRunId') &&
+          (typeof payload.resumeRunId !== 'string' || !/^run-[0-9a-f]{8}$/.test(payload.resumeRunId))) {
+        return json(res, 400, {error:'无效的运行编号'});
       }
-      const orch = new FullAutoOrchestrator({
-        ...(reviewRun ? {runId:reviewRun} : {}),
-        baseRunsDir: autoRunsDir,
-        specText,
-        model,
-        apiKey,
-        limits,
-        manualDebug,
-      });
-      autoRuns.set(orch.runId, orch);
-      orch.run({resumeReview:Boolean(reviewRun)}).catch(error=>{
-        if (reviewRun) orch.abort('检查点恢复失败：'+error.message);
-      });
-      return json(res, 202, orch.getSnapshot());
+      const options = {baseRunsDir:autoRunsDir, specText, model, apiKey, limits, manualDebug};
+      if (reviewRun) {
+        if (req.headers.origin && req.headers.origin !== 'http://' + localHost) {
+          return json(res, 403, {error:'请从本机工作台恢复检查点'});
+        }
+        if (!apiKey) return json(res, 401, {error:'请先填写 DeepSeek 密钥'});
+        const inMemory = autoRuns.get(reviewRun);
+        if (!/^run-[0-9a-f]{8}$/.test(reviewRun) || restoring.has(reviewRun) ||
+            (inMemory && !['failed','aborted'].includes(inMemory.state.status))) {
+          return json(res, 409, {error:'无效或正在使用的检查点'});
+        }
+        restoring.add(reviewRun);
+      }
+      try {
+        if (reviewRun) {
+          const saved = (await completedRun(autoRunsDir, reviewRun))?.getSnapshot();
+          if (!saved || saved.status === 'delivered' || saved.budget?.model !== model ||
+              !(saved.budget.limits?.globalBudgetFen > 0)) {
+            return json(res, 409, {error:'未找到可恢复的原模型检查点及预算'});
+          }
+          options.runId = reviewRun;
+          options.limits = saved.budget.limits;
+          options.manualDebug = saved.manualDebug;
+        }
+        const orch = new FullAutoOrchestrator(options);
+        if (reviewRun) await orch.prepareResume();
+        autoRuns.set(orch.runId, orch);
+        orch.run({resumeReview:Boolean(reviewRun)}).catch(() => orch.abort('工作区初始化失败，请检查本地文件'));
+        return json(res, 202, orch.getSnapshot());
+      } catch (err) {
+        return json(res, 409, {error:err.code ? '检查点读取失败，请检查原始文件和用量账本' : err.message});
+      } finally {
+        if (reviewRun) restoring.delete(reviewRun);
+      }
     }
     const match = pathname.match(/^\/api\/auto\/runs\/([A-Za-z0-9_-]+)(?:\/(stream|pause|resume|abort|download|source))?$/);
     if (match) {
