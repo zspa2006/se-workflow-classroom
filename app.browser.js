@@ -2220,7 +2220,15 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
     </div>
   `;
   }
-  function createAutoPanel(barEl, { apiBase: apiBase2 = "", getApiKey = () => "", onState = () => {
+  function canRetryCheckpoint(state, spec2) {
+    const prior = {
+      review_rework: "coding_selfcheck",
+      real_testing_integration: "review_rework",
+      deploy_deliver: "real_testing_integration"
+    };
+    return Boolean(spec2 && ["failed", "aborted"].includes(state?.status) && state.frozenContract?.specId === "RET-001" && state.frozenContract?.specVersion === "v1.1" && Object.hasOwn(prior, state.currentStage) && state.lastSucceededStage === prior[state.currentStage]);
+  }
+  function createAutoPanel(barEl, { apiBase: apiBase2 = "", getApiKey = () => "", ensureReady: ensureReady2 = async () => true, onState = () => {
   }, onClear = () => {
   }, localOnly: localOnly2 = false, resolveSpec: resolveSpec2 = async () => "" } = {}) {
     if (!barEl) return { startFromSpec: async () => {
@@ -2273,7 +2281,10 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       const active2 = state.status === "running";
       const paused = state.status === "paused";
       pauseBtn.disabled = localOnly2 || !active2;
-      resumeBtn.disabled = localOnly2 || !paused;
+      const retry = !localOnly2 && canRetryCheckpoint(state, sourceSpec);
+      resumeBtn.textContent = retry ? "\u65AD\u70B9\u7EED\u8DD1" : "\u7EE7\u7EED";
+      resumeBtn.title = retry ? "\u6838\u5BF9\u539F\u59CB\u89C4\u683C\u548C\u6587\u4EF6\uFF0C\u6CBF\u7528\u539F\u9884\u7B97\u7EE7\u7EED\u8C03\u7528\u6A21\u578B" : "";
+      resumeBtn.disabled = localOnly2 || !(paused || retry);
       abortBtn.disabled = localOnly2 || !(active2 || paused);
       downloadBtn.hidden = !state.archivePath;
       if (state.archivePath) {
@@ -2380,7 +2391,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
       }
     }
     runSelect.addEventListener("change", () => selectRun(runSelect.value));
-    async function startFromSpec(specText) {
+    async function startFromSpec(specText, resumeRunId) {
       if (localOnly2) throw new Error("\u672C\u5730\u67E5\u770B\u6A21\u5F0F\u5DF2\u7981\u7528\u4ED8\u8D39\u8C03\u7528");
       if (starting) throw new Error("\u6B63\u5728\u542F\u52A8\uFF0C\u8BF7\u52FF\u91CD\u590D\u63D0\u4EA4");
       starting = true;
@@ -2391,6 +2402,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             specText,
+            resumeRunId,
             apiKey: getApiKey() || void 0,
             manualDebug: false,
             limits: {
@@ -2419,6 +2431,16 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         const version = selection;
         button2.disabled = true;
         try {
+          if (action === "resume" && canRetryCheckpoint(currentState, sourceSpec)) {
+            const id = currentRunId;
+            const limit = currentState.budget?.limits?.globalBudgetFen;
+            if (!await ensureReady2() || version !== selection || !confirm(`\u7EE7\u7EED ${id}\uFF1F\u5C06\u6838\u5BF9\u539F\u6587\u4EF6\u5E76\u8C03\u7528 DeepSeek\uFF0C\u6CBF\u7528\u539F\u603B\u9884\u7B97 \xA5${(limit / 100).toFixed(2)}\uFF0C\u5DF2\u8BA1\u7528\u91CF\u4E0D\u4F1A\u6E05\u96F6\u3002`)) {
+              if (version === selection) button2.disabled = false;
+              return;
+            }
+            await startFromSpec(sourceSpec, id);
+            return;
+          }
           const res = await fetch(`${apiBase2}/api/auto/runs/${encodeURIComponent(currentRunId)}/${action}`, { method: "POST" });
           const data = await res.json();
           if (version !== selection || finished(currentState?.status)) return;
@@ -3938,7 +3960,7 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
         return;
       }
       const readyToConfirm = acknowledgedAll(discussion);
-      const confirm = button("\u786E\u8BA4\u5171\u8BC6\u5E76\u8F6C\u5165\u4EA7\u54C1\u60F3\u6CD5", () => updateDiscussion(() => {
+      const confirm2 = button("\u786E\u8BA4\u5171\u8BC6\u5E76\u8F6C\u5165\u4EA7\u54C1\u60F3\u6CD5", () => updateDiscussion(() => {
         const accepted = confirmConsensus(discussion);
         adopt(accepted.text);
         discussion = accepted.discussion;
@@ -3957,9 +3979,9 @@ verify(runId) \u8F93\u51FA {verdict,cases,evidenceRefs}\u3002\u6BCF\u9879\u5173\
           payload_ref: "discussion.rounds[" + (current.number - 1) + "]"
         });
       }));
-      confirm.className = "btn-solid";
-      confirm.disabled = !readyToConfirm;
-      discussionResult.append(node("p", readyToConfirm ? "\u5168\u5458\u5DF2\u540C\u610F\u672C\u8F6E\u63D0\u6848\u3002" : "\u672C\u8F6E\u5168\u5458\u540C\u610F\u540E\u53EF\u8F6C\u5165\u4EA7\u54C1\u60F3\u6CD5\u3002", "hint"), confirm);
+      confirm2.className = "btn-solid";
+      confirm2.disabled = !readyToConfirm;
+      discussionResult.append(node("p", readyToConfirm ? "\u5168\u5458\u5DF2\u540C\u610F\u672C\u8F6E\u63D0\u6848\u3002" : "\u672C\u8F6E\u5168\u5458\u540C\u610F\u540E\u53EF\u8F6C\u5165\u4EA7\u54C1\u60F3\u6CD5\u3002", "hint"), confirm2);
       const revise = node("details", "", "consensus-history");
       revise.append(node("summary", "\u4FEE\u8BA2\u63D0\u6848\u5E76\u5F00\u542F\u65B0\u4E00\u8F6E"), proposalEditor(current));
       discussionResult.append(revise);
@@ -7444,6 +7466,7 @@ export const executeCoreTask = async (req: Request, res: Response) => {
     apiBase,
     localOnly,
     resolveSpec,
+    ensureReady,
     getApiKey: () => localOnly ? "" : pageKey || "",
     onClear() {
       clearProjection();

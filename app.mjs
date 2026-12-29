@@ -2134,7 +2134,7 @@ async function resolveSpec(state) {
 }
 
 const autoPanel = createAutoPanel(byId('auto-bar'), {
-  apiBase, localOnly, resolveSpec,
+  apiBase, localOnly, resolveSpec, ensureReady,
   getApiKey: () => localOnly ? '' : pageKey || '',
   onClear() {
     clearProjection();

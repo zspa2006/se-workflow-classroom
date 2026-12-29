@@ -288,7 +288,18 @@ export function renderQualityView(container, state) {
   `;
 }
 
-export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onState = () => {}, onClear = () => {}, localOnly = false, resolveSpec = async () => '' } = {}) {
+export function canRetryCheckpoint(state, spec) {
+  const prior = {
+    review_rework: 'coding_selfcheck',
+    real_testing_integration: 'review_rework',
+    deploy_deliver: 'real_testing_integration',
+  };
+  return Boolean(spec && ['failed','aborted'].includes(state?.status) &&
+    state.frozenContract?.specId === 'RET-001' && state.frozenContract?.specVersion === 'v1.1' &&
+    Object.hasOwn(prior, state.currentStage) && state.lastSucceededStage === prior[state.currentStage]);
+}
+
+export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', ensureReady = async () => true, onState = () => {}, onClear = () => {}, localOnly = false, resolveSpec = async () => '' } = {}) {
   if (!barEl) return { startFromSpec: async () => {}, refresh() {}, hide() {}, getState: () => null };
 
   const globalBudgetInput = document.getElementById('auto-global-budget');
@@ -343,7 +354,10 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
     const active = state.status === 'running';
     const paused = state.status === 'paused';
     pauseBtn.disabled = localOnly || !active;
-    resumeBtn.disabled = localOnly || !paused;
+    const retry = !localOnly && canRetryCheckpoint(state, sourceSpec);
+    resumeBtn.textContent = retry ? '断点续跑' : '继续';
+    resumeBtn.title = retry ? '核对原始规格和文件，沿用原预算继续调用模型' : '';
+    resumeBtn.disabled = localOnly || !(paused || retry);
     abortBtn.disabled = localOnly || !(active || paused);
     downloadBtn.hidden = !state.archivePath;
     if (state.archivePath) {
@@ -462,7 +476,7 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
 
   runSelect.addEventListener('change', () => selectRun(runSelect.value));
 
-  async function startFromSpec(specText) {
+  async function startFromSpec(specText, resumeRunId) {
     if (localOnly) throw new Error('本地查看模式已禁用付费调用');
     if (starting) throw new Error('正在启动，请勿重复提交');
     starting = true;
@@ -473,6 +487,7 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           specText,
+          resumeRunId,
           apiKey: getApiKey() || undefined,
           manualDebug: false,
           limits: {
@@ -502,6 +517,17 @@ export function createAutoPanel(barEl, { apiBase = '', getApiKey = () => '', onS
       const version = selection;
       button.disabled = true;
       try {
+        if (action === 'resume' && canRetryCheckpoint(currentState, sourceSpec)) {
+          const id = currentRunId;
+          const limit = currentState.budget?.limits?.globalBudgetFen;
+          if (!await ensureReady() || version !== selection ||
+              !confirm(`继续 ${id}？将核对原文件并调用 DeepSeek，沿用原总预算 ¥${(limit/100).toFixed(2)}，已计用量不会清零。`)) {
+            if (version === selection) button.disabled = false;
+            return;
+          }
+          await startFromSpec(sourceSpec, id);
+          return;
+        }
         const res = await fetch(`${apiBase}/api/auto/runs/${encodeURIComponent(currentRunId)}/${action}`, { method: 'POST' });
         const data = await res.json();
         if (version !== selection || finished(currentState?.status)) return;
