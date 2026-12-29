@@ -95,10 +95,12 @@ test('仅在未就绪时指出具体路由，普通像素偏差不触发路由�
 });
 
 test('控件已对齐但申请卡片底部偏移时提示空消息占位，不改变图像判定', () => {
-  const page = {path:'/apply', problems:[], pixels:6128, bounds:[16,404,373,431]};
-  assert.match(layoutFeedback(page), /:empty/);
+  const page = {path:'/apply', problems:[], pixels:6128, bounds:[16,404,373,431],
+    emptyGaps:[{selector:'.notice', y:415, gap:16}]};
+  assert.match(layoutFeedback(page), /\.notice:empty/);
   assert.equal(layoutFeedback({...page, pixels:0}), '');
-  assert.equal(layoutFeedback({...page, hint:'控件位置不一致'}), '');
+  assert.equal(layoutFeedback({...page, emptyGaps:[]}), '');
+  assert.equal(layoutFeedback({...page, bounds:[16,121,373,150]}), '');
   assert.equal(page.pixels, 6128);
 });
 
