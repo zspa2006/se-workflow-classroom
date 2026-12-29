@@ -3,10 +3,29 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { scenarioRule } from '../lib/orchestration/generation-rules.mjs';
 import { stepDiagnostic } from '../lib/runtime/browser-flow.mjs';
-import { extraButtonFeedback, layoutFeedback } from '../lib/runtime/ret-visual.mjs';
+import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback } from '../lib/runtime/ret-visual.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
 const baselines = JSON.parse(await readFile(new URL('../spec/cases/ret-001/baseline-v11/measurements.json', import.meta.url), 'utf8'));
+
+test('指出首个缺失间距的相邻容器，不推断负边距或重复移动后续行', () => {
+  const ref = [['证据',33,367],['裁决理由',33,405],['TEXTAREA',33,435]];
+  const actual = [['证据',33,367],['裁决理由',33,389],['TEXTAREA',33,419]];
+  const gap = {label:'裁决理由',y:389,gap:0,selector:'.rows + .form'};
+  assert.match(spacingFeedback(ref,actual,[gap]),/裁决理由.*\.rows \+ \.form.*0px.*16px/);
+  assert.equal(spacingFeedback(ref,ref,[gap]),'');
+  assert.equal(spacingFeedback(ref,actual,[{...gap,gap:20}]),'');
+});
+
+test('重复字段不能被误报为单纯下移，比较不消耗原始测量', () => {
+  const target = baselines['apply-390.png'].items;
+  const seen = structuredClone(target);
+  const pos = seen.findIndex(item => item[0] === '退货原因');
+  seen.splice(pos,0,seen[pos],['—',121,265]);
+  assert.match(explain(target,seen),/额外可见内容.*重复可见内容.*退货原因.*只读原因/);
+  assert.equal(seen.length,target.length+2);
+  for (const {items} of Object.values(baselines)) assert.equal(explain(items, items), '');
+});
 
 test('锁定图保留详情刷新，员工队列提示额外常驻按钮和重复控件', () => {
   const refresh={label:'刷新', x:16, y:474};
