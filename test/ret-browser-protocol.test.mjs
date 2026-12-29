@@ -4,9 +4,21 @@ import { readFile } from 'node:fs/promises';
 import { alignReturnIdWidth, scenarioRule } from '../lib/orchestration/generation-rules.mjs';
 import { stepDiagnostic, queueReadSteps, expandStepId } from '../lib/runtime/browser-flow.mjs';
 import { reviewFilterLabels } from '../lib/runtime/ret-routes.mjs';
+import { FullAutoOrchestrator } from '../lib/orchestration/auto-engine.mjs';
 import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback } from '../lib/runtime/ret-visual.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
+
+test('双视口基准与五页实测预留时间，保留显式时限、费用和调用上限', () => {
+  const limitsFor = (specText,limits) => new FullAutoOrchestrator({
+    baseRunsDir:'.', specText, limits, llmAdapter:async () => assert.fail('不应发起调用'),
+  }).budgetStore.limits;
+  const normal = limitsFor('普通项目');
+  assert.equal(normal.maxDurationMs,30*60*1000);
+  assert.deepEqual(limitsFor(spec),{...normal,maxDurationMs:60*60*1000});
+  const custom = {maxDurationMs:5000,globalBudgetFen:120,globalMaxCalls:8};
+  assert.deepEqual(limitsFor(spec,custom),{...normal,...custom});
+});
 
 test('M1 序号只在冻结首单与生成格式明确冲突时对齐，不改其他编号、契约或测试', () => {
   const content = [
