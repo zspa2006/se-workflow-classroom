@@ -19,7 +19,7 @@ server.listen(0,'127.0.0.1',async()=>{
     for(let i=0;i<seconds;i++){
       await Promise.all(Array.from({length:users},async(_,u)=>{
         const n=i*users+u, t=performance.now();
-        const r=await fetch(url,{method:'POST',headers:{'x-test-session':'B'+u,'Idempotency-Key':'K'+n,'Content-Type':'application/json'},body:JSON.stringify({orderLineId:'L'+n,reasonCode:'DAMAGED'}), signal:AbortSignal.timeout(5000)});
+        const r=await fetch(url,{method:'POST',headers:{'x-test-session':'B'+u,'Idempotency-Key':'K'+n,'Content-Type':'application/json'},body:JSON.stringify({orderLineId:'L'+n,reasonCode:'QUALITY_ISSUE'}), signal:AbortSignal.timeout(5000)});
         const b=await r.json();samples.push({second:i,user:u,status:r.status,id:b.returnId,ms:+(performance.now()-t).toFixed(3)});
         if(r.status!==201||!b.returnId)throw Error(JSON.stringify(b));
       }));

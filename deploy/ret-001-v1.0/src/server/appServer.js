@@ -1,7 +1,5 @@
 'use strict';
 
-const fs = require('node:fs');
-const v11 = require('../api/returnsV11');
 const crypto = require('node:crypto');
 const http = require('node:http');
 const path = require('node:path');
@@ -185,10 +183,10 @@ function makeScriptFromPreset(preset) {
   }
 }
 
-async function bundlePageJs(entry = START_PAGE_ENTRY) {
+async function bundlePageJs() {
   const esbuild = require('esbuild');
   const result = await esbuild.build({
-    entryPoints: [entry],
+    entryPoints: [START_PAGE_ENTRY],
     bundle: true,
     write: false,
     minify: true,
@@ -206,7 +204,7 @@ async function createRetServer(options = {}) {
   const dataFile = options.dataFile !== undefined
     ? (options.dataFile || null)
     : (process.env.RET_DATA_FILE || null);
-  const retryDelaysMs = Array.isArray(options.retryDelaysMs) ? options.retryDelaysMs : contract.REFUND_RETRY_DELAYS_MS;
+  const retryDelaysMs = Array.isArray(options.retryDelaysMs) ? options.retryDelaysMs : [0, 0];
   const logger = options.logger || null;
   const skipSeeds = Boolean(options.skipSeeds);
 
@@ -221,10 +219,6 @@ async function createRetServer(options = {}) {
 
   const clock = options.clock || createClock();
   const sessions = new Map();
-  const accounts = new Map(ACCOUNTS_BY_ID);
-  for (const userId of options.extraBuyers ?? []) {
-    if (!accounts.has(userId)) accounts.set(userId, {userId, roles:['BUYER'], label:userId});
-  }
 
   let store;
   let provider;
@@ -307,8 +301,6 @@ async function createRetServer(options = {}) {
     let nextAliases = {};
     const nextInspectionMeta = new Map();
     if (!skipSeeds) {
-      // Seed setup uses virtual delays only. Live refunds use 2 s and 4 s.
-      nextRuntime.orchestrator.retryDelaysMs = [0, 0];
       const seeded = await buildSeeds({
         store: nextStore,
         provider: nextProvider,
@@ -316,11 +308,6 @@ async function createRetServer(options = {}) {
         clock: stagingClock,
       });
       nextAliases = seeded.aliases || {};
-      if (options.v11Home && nextAliases['SEED-RECON']) {
-        const id = nextAliases['SEED-RECON'];
-        const rec = await nextStore.getReturnById(id);
-        nextProvider.settleReceipt(id, rec.amountFen, 'P004');
-      }
       if (seeded.inspectionMeta && typeof seeded.inspectionMeta === 'object') {
         for (const [returnId, meta] of Object.entries(seeded.inspectionMeta)) {
           if (meta && typeof meta === 'object') {
@@ -393,11 +380,6 @@ async function createRetServer(options = {}) {
   }
 
   let cachedPageJs = null;
-  let cachedV11 = null;
-  const uiDir = path.join(__dirname, '..', 'ui');
-  const v11Html = HTML_SHELL
-    .replace('</head>', '<link rel="stylesheet" href="/returns.css"></head>')
-    .replace('/page.js', '/returns.js');
 
   function pruneSessions(nowMs = Date.now()) {
     for (const [token, sess] of sessions.entries()) {
@@ -517,29 +499,8 @@ async function createRetServer(options = {}) {
       }
       const pathname = url.pathname;
 
-      // The legacy teaching console remains available at /demo.
-      const newPage = ['/apply','/warehouse','/review','/reconcile'].includes(pathname)
-        || /^\/returns\/[^/]+$/.test(pathname);
-      if (method === 'GET' && (newPage || pathname === '/returns.js' || pathname === '/returns.css')) {
-        res.setHeader('Cache-Control', 'no-store');
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        if (pathname === '/returns.js') {
-          if (!cachedV11 || options.devRebuild) cachedV11 = await bundlePageJs(path.join(uiDir, 'Returns.jsx'));
-          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-          return res.end(cachedV11);
-        }
-        if (pathname === '/returns.css') {
-          res.setHeader('Content-Type', 'text/css; charset=utf-8');
-          return res.end(await fs.promises.readFile(path.join(uiDir, 'returns.css')));
-        }
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.end(v11Html);
-      }
-      if (method === 'GET' && pathname === '/' && options.v11Home) {
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.end(await fs.promises.readFile(path.join(uiDir, 'launch.html')));
-      }
-      if (method === 'GET' && (pathname === '/' || pathname === '/demo')) {
+      // --- Static frontend ---
+      if (method === 'GET' && pathname === '/') {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -571,7 +532,7 @@ async function createRetServer(options = {}) {
       }
 
       if (method === 'GET' && pathname === '/health') {
-        return sendJson(res, 200, { ok: true, spec: 'RET-001-v1.1', demoControlsEnabled: demoControls, nowIso: clock.iso() });
+        return sendJson(res, 200, { ok: true, demoControlsEnabled: demoControls, nowIso: clock.iso() });
       }
 
       const session = resolveSession(req);
@@ -587,7 +548,7 @@ async function createRetServer(options = {}) {
       if (method === 'POST' && pathname === '/v1/demo/session') {
         const body = await readJsonBody(req);
         const accountId = typeof body.accountId === 'string' ? body.accountId.trim() : '';
-        const account = accounts.get(accountId);
+        const account = ACCOUNTS_BY_ID.get(accountId);
         if (!account) {
           return sendError(res, 400, 'INVALID_ACCOUNT', `Unknown accountId: ${accountId}`);
         }
@@ -660,10 +621,6 @@ async function createRetServer(options = {}) {
         return sendJson(res, 200, { items: lines });
       }
 
-      if (method === 'GET' && pathname === '/v1/returns') {
-        return await v11.listReturns({ session, status: url.searchParams.get('status'), store, inspectionMeta, res });
-      }
-
       if (method === 'POST' && pathname === '/v1/returns') {
         const body = await readJsonBody(req);
         const outcome = await withStateLock(async () => {
@@ -730,9 +687,9 @@ async function createRetServer(options = {}) {
         });
         if (result.status === 200 && result.body && typeof result.body === 'object') {
           const rec = await store.getReturnById(returnId);
-          if (rec) {
+          if (rec && rec.status === contract.ReturnStatus.REJECTED) {
             const enriched = {
-              ...result.body, ...v11.detail(rec),
+              ...result.body,
               eligibilityReasonCode: rec.eligibilityReasonCode || null,
             };
             if (rec.decisionReason) enriched.decisionReason = rec.decisionReason;
@@ -946,11 +903,10 @@ async function createRetServer(options = {}) {
       }
 
       const reconcileConfirmMatch = /^\/v1\/reconcile\/([^/]+)\/confirm$/.exec(pathname);
-      const receiptMatch = /^\/v1\/returns\/([^/]+)\/reconcile$/.exec(pathname);
-      if (method === 'POST' && (receiptMatch || reconcileConfirmMatch)) {
+      if (method === 'POST' && reconcileConfirmMatch) {
         const auth = requireAuth(res, session, 'reconcileRefund');
         if (!auth) return;
-        const returnId = decodeParam((receiptMatch || reconcileConfirmMatch)[1]);
+        const returnId = decodeParam(reconcileConfirmMatch[1]);
         const body = await readJsonBody(req);
         if (typeof body.providerRef !== 'string') {
           return sendError(res, 400, 'INVALID_INPUT', 'providerRef must be a string');
@@ -958,10 +914,7 @@ async function createRetServer(options = {}) {
         if (typeof body.evidenceRef !== 'string') {
           return sendError(res, 400, 'INVALID_INPUT', 'evidenceRef must be a string');
         }
-        if (receiptMatch && (!isPositiveSafeInt(body.version) || Object.hasOwn(body, 'amountFen'))) {
-          return sendError(res, 400, 'INVALID_INPUT', 'Supply version, providerRef and evidenceRef only');
-        }
-        if (!receiptMatch && !isPositiveSafeInt(body.amountFen)) {
+        if (!isPositiveSafeInt(body.amountFen)) {
           return sendError(res, 400, 'INVALID_INPUT', 'amountFen must be a positive safe integer');
         }
         const normalizedReceipt = {
@@ -971,14 +924,6 @@ async function createRetServer(options = {}) {
         };
         try {
           const payload = await withStateLock(async () => {
-            if (receiptMatch) {
-              const rec = await store.getReturnById(returnId);
-              if (!rec) throw Object.assign(new Error('NOT_FOUND'), {http:404});
-              if (body.version !== rec.version || rec.status !== 'RECONCILE') {
-                throw Object.assign(new Error('记录已更新，请刷新'), {http:409,code:'VERSION_CONFLICT'});
-              }
-              normalizedReceipt.amountFen = rec.amountFen;
-            }
             const outcome = await orchestrator.confirmReceipt(auth, returnId, normalizedReceipt);
             const fresh = await store.getReturnById(returnId);
             persistIfEnabled();
@@ -1293,22 +1238,7 @@ async function createRetServer(options = {}) {
     }
   }
 
-  // A live classroom instance advances between requests. Tests may inject a frozen clock.
   const server = http.createServer(handleRequest);
-  if (options.liveClock) {
-    let last = Date.now();
-    const timer = setInterval(() => {
-      withStateLock(async () => {
-        const now = Date.now();
-        clock.advanceMs(Math.max(0, now - last));
-        last = now;
-        const moved = await sweepHandler();
-        if (moved.length) persistIfEnabled();
-      }).catch(e => logger?.error('timeout sweep', e));
-    }, 1000);
-    timer.unref();
-    server.on('close', () => clearInterval(timer));
-  }
 
   await new Promise((resolve, reject) => {
     server.once('error', reject);
