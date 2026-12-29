@@ -84,6 +84,33 @@ test('静态检查自动修复缺失 ID，保留关联文件并要求独立集�
   assert.equal(state.deliveryVerification.testSummary.passed, 3);
 });
 
+test('预检失败时同轮收集独立测试缺口，全部修复后才允许交付', async t => {
+  let repairs = 0;
+  const state = await run(t, (id, input) => {
+    if (id === 'T1') return files({
+      'public/index.html': '<button id="compute">Go</button>', 'public/app.js': app, 'src/square.test.mjs': check,
+    });
+    if (id === 'T1-REVIEW') return { data: { verdict: 'pass', defects: [] } };
+    if (id === 'INTEGRATION-ASSEMBLE') return files({
+      'package.json': '{"type":"module"}',
+      'src/server.mjs': "throw new Error('startup failed');\n" + entry,
+      'tests/main.test.mjs': acceptance,
+    });
+    repairs++;
+    assert.equal(id, 'INTEGRATION-FIX-1');
+    assert.match(input.feedback.join(), /服务及压测预检.*startup failed/s);
+    assert.match(input.feedback.join(), /独立集成测试.*AC-02/);
+    return files({
+      'src/server.mjs': entry,
+      'tests/main.test.mjs': acceptance + "\nimport { square } from '../public/app.js';\ntest('AC-02 负数', () => assert.equal(square(-5), 25));",
+    });
+  });
+  assert.equal(repairs, 1);
+  assert.equal(state.status, 'delivered', state.stopReason);
+  assert.equal(state.metrics.acPassed, 2);
+  assert.equal(state.deliveryVerification.healthStatus, 200);
+});
+
 test('独立评审给出矛盾判定时保留 blocker，不允许到达上限后仅凭自检放行', async t => {
   let integrated = false;
   const state = await run(t, id => {
