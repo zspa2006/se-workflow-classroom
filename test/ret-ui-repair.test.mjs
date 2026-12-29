@@ -11,13 +11,16 @@ const gap = {path:'/review',pixels:82,problems:[],spacing:{
 test('两视口均测出金额行溢出、空提示和卡片间距错误时，只预检响应式 CSS', () => {
   const pages = [[390,844],[1440,900]].map(size=>({
     path:'/warehouse',size,pixels:100,problems:['布局或命中异常'],clipped:['row'],misses:[],
-    boxIssues:['missingCardInset','incorrectCardGap','emptyStatus','shortAmountRow','wrappedAmount'],
+    boxIssues:['missingCardInset','incorrectCardGap','emptyStatus','shortStatusTag','shortStatusRow','unalignedStatus','shortAmountRow','wrappedAmount'],
   }));
   const patch = proposeRetRepair([css,{path:'public/app.js',content:'unchanged'}],pages);
   assert.deepEqual(patch.map(f=>f.path),['public/styles.css']);
   assert.match(patch[0].content,/\.row:has\(> \.amount\) \{ height:auto/);
   assert.match(patch[0].content,/\.row > \.amount \{ flex:0 1 auto/);
   assert.match(patch[0].content,/\.card p\.msg:empty \{ display:none/);
+  assert.match(patch[0].content,/\.card-head > \.tag \{ height:auto; min-height:30px/);
+  assert.match(patch[0].content,/\.card-head:has\(> \.tag:not\(\[hidden\]\)\)/);
+  assert.match(patch[0].content,/align-items:center/);
   assert.match(patch[0].content,/padding:24px;[^]*max-width:767px[^]*padding:16px/);
   assert.match(patch[0].content,/row-gap:16px/);
   assert.deepEqual(proposeRetRepair(patch,pages),[]);
