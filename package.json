@@ -20,6 +20,8 @@
     "build:windows": "node build.mjs --windows"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0"
   }
 }

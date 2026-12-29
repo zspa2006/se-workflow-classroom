@@ -7,4 +7,3 @@
 *.zip
 *.tap
 se-workflow.json
-!/verify/baseline-v11/*.png

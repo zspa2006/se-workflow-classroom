@@ -107,8 +107,7 @@ class InMemoryReturnStore {
         throw conflict('DUPLICATE_ORDER_LINE');
       }
 
-      this._seq++;
-      const returnId = /^L[0-9]{3}$/.test(lineId) ? 'R' + lineId.slice(1) : `RET-${String(this._seq).padStart(6, '0')}`;
+      const returnId = `RET-${String(++this._seq).padStart(6, '0')}`;
       const record = {
         returnId,
         orderLineId: lineId,

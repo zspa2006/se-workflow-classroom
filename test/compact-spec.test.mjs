@@ -14,7 +14,7 @@ import { hasReturnBaseline, scenarioRule } from '../lib/orchestration/generation
 import { checkWorkspace } from '../lib/runtime/static-check.mjs';
 import { IsolatedWorkspaceExecutor } from '../lib/runtime/workspace-executor.mjs';
 
-const file = name => readFileSync(new URL('../deploy/ret-001-v1.0/tests/'+name,import.meta.url),'utf8');
+const file = name => readFileSync(new URL('../spec/cases/ret-001/'+name,import.meta.url),'utf8');
 const spec=file('RET-001-v1.1.md');
 const frozen=freezeContract(parseDesignSpec(spec));
 

@@ -1,10 +1,12 @@
 # SE Workflow｜同学交接
 
-## RET-001 v1.1 本地交付
+## 从 RET-001 v1.1 规格生成项目
 
-双击 [Start-RET-v1.1.cmd](Start-RET-v1.1.cmd) 启动本地 [工作台](http://127.0.0.1:8767/) 和 [退货演示](http://127.0.0.1:8811/)。在工作台左侧的“RET-001 v1.1 · 本地运行”中查看应用与 [验收报告](http://127.0.0.1:8767/ret-v11/)。本地应用、压测和验收均无需 API 密钥。首次运行使用 Node.js 24+ 并自动安装退货应用依赖。
+1. 首次使用时，在仓库根目录运行 `npm ci` 和 `npx playwright-core install chromium --only-shell`，安装工作台依赖和浏览器。
+2. 双击 [Start.cmd](Start.cmd) 打开工作台。选择「从已有设计规格开始」，点击「导入 TXT / MD」，选择 [RET-001-v1.1.md](spec/cases/ret-001/RET-001-v1.1.md)。确认文本框显示 v1.1。
+3. 配置 DeepSeek 密钥和预算，点击「一键全自动开发与交付」。在线生成会调用付费 API。请在本次运行中查看测试、返修、验收结果和交付包。
 
-[使用说明与复验步骤](RET-001-v1.1-使用说明.md) · [规格](deploy/ret-001-v1.0/tests/RET-001-v1.1.md) · [已确认的视觉基准](deploy/ret-001-v1.0/verify/baseline-v11/)。源码版首次需在退货应用目录执行 npm run verify:v11 生成报告，含证据的交付包可直接查看。
+视觉验收会将生成项目的 5 个页面在两种视口下与 [10 张人工确认的基准图](spec/cases/ret-001/baseline-v11/) 逐像素比较。Windows 版本、浏览器和字体须与 [基准环境](spec/cases/ret-001/baseline-v11/approved.json) 一致。
 
 ## 自动执行与检验
 
