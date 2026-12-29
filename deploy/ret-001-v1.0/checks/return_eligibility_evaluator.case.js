@@ -116,12 +116,12 @@ test('签收瞬间（0ms）允许申请', () => {
   assert.equal(res.reasonCode, EligibilityReasonCode.ELIGIBLE);
 });
 
-test('申请早于签收（负差值）拒绝为 OUT_OF_WINDOW', () => {
+test('申请早于签收（负差值）拒绝为 BEFORE_SIGNATURE', () => {
   const before = '2024-12-31T23:59:59.999Z';
   const res = evaluate(makeSnapshot(), before);
 
   assert.equal(res.eligible, false);
-  assert.equal(res.reasonCode, EligibilityReasonCode.OUT_OF_WINDOW);
+  assert.equal(res.reasonCode, EligibilityReasonCode.BEFORE_SIGNATURE);
 });
 
 test('第 168 小时前后各 1ms 成对边界：-1ms 允许，+1ms 拒绝', () => {

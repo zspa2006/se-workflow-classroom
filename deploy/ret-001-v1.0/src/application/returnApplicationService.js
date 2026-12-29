@@ -225,7 +225,7 @@ async function createReturn({ identity, headers, body, store, clock, policyVersi
     orderLineId: orderLine.orderLineId,
     buyerId: auth.userId,
     amountFen: orderLine.amountFen,
-    signedAt: orderLine.signedAt || null,
+    signedAt: orderLine.signedAt ?? null,
     returnable: orderLine.returnable === true,
     submittedAt,
     reasonCode: params.reasonCode,

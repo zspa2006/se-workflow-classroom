@@ -49,7 +49,7 @@ function statusLabel(status, refundConfirmed = false) {
 }
 
 function nextActionLabel(nextAction) {
-  return NEXT_ACTION_LABELS[nextAction] || '—';
+  return NEXT_ACTION_LABELS[nextAction] || nextAction || '—';
 }
 
 function exceptionLabel(type) {

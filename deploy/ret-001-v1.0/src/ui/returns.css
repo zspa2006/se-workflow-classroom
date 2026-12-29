@@ -1,0 +1,32 @@
+* { box-sizing:border-box; margin:0; padding:0 }
+:root { color-scheme:light; background:#F5F7FA; color:#172033; font:400 14px/22px "Microsoft YaHei","微软雅黑",sans-serif }
+header { background:#fff }
+header>div, main { width:min(960px, 100% - 32px); margin:auto }
+header>div, .head { display:flex; justify-content:space-between; align-items:center; gap:8px }
+header>div { height:56px }
+main, section { display:flex; flex-direction:column; gap:16px }
+main { margin-top:24px; padding-bottom:24px }
+section { background:white; border:1px solid #DCE2EA; border-radius:12px; padding:24px }
+strong, h2 { font-weight:700; font-size:18px; line-height:26px }
+h1, .amount { font-size:24px; font-weight:700; line-height:32px }
+.field { display:grid; grid-template-columns:88px minmax(0,1fr); align-items:center }
+h2, .field>div { overflow-wrap:anywhere; min-width:0 }
+.field>span, .time, label { color:#526175 }
+label { display:flex; flex-direction:column; gap:8px }
+input, textarea, select, button { font:inherit; border-radius:6px; height:44px }
+input, textarea, select { padding:10px; width:100%; border:1px solid #DCE2EA; background:#fff; color:#172033 }
+textarea { height:88px; resize:none }
+.actions { display:flex; gap:8px; justify-content:flex-end }
+button { border:0; width:120px; background:#185ADB; color:#fff; cursor:pointer }
+button.danger { background:#B42318 }
+button:disabled { opacity:.5; cursor:default }
+.badge { flex:none; border-radius:4px; padding:4px 8px; color:#185ADB; background:#EAF1FF }
+.REFUNDED { color:#087443; background:#E7F7EF }
+.REJECTED { color:#B42318; background:#FEECEB }
+[role=alert] { color:#B42318 }
+@media (width < 768px) {
+  main { margin-top:16px }
+  section { padding:16px }
+  .actions { flex-direction:column }
+  button { width:100% }
+}

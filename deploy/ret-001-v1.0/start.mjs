@@ -4,7 +4,7 @@ const require = createRequire(import.meta.url);
 const { createRetServer } = require('./src/server/appServer.js');
 
 const rawPort = process.env.RET_PORT;
-let port = 8799;
+let port = process.argv.includes('--v11') ? 8811 : 8799;
 if (rawPort !== undefined && rawPort !== '') {
   const trimmedPort = rawPort.trim();
   if (!/^\d+$/.test(trimmedPort)) {
@@ -26,6 +26,8 @@ const app = await createRetServer({
   host,
   demoControls,
   dataFile,
+  v11Home: process.argv.includes('--v11'),
+  liveClock: process.argv.includes('--v11'),
   logger: console,
 });
 

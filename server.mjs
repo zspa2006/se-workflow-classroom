@@ -23,9 +23,10 @@ const autoRunsDir = process.env.SE_WORKFLOW_RUNS_DIR || join(fileURLToPath(new U
 const portable = isSea();
 // Static assets are served from disk even by an old Node process. Capture
 // the backend revision at startup so a launcher cannot reuse stale code.
+const showReturns = !portable && process.env.SE_RET_V11 === '1';
 const engineRevision = portable ? 'portable' : await (async () => {
-  const hash = createHash('sha256');
-  for (const name of ['server.mjs', 'case/verify/browser.mjs', 'lib/orchestration/auto-engine.mjs',
+  const hash = createHash('sha256').update(String(showReturns));
+  for (const name of ['server.mjs', 'lib/spec-paths.mjs', 'lib/orchestration/contract-freeze.mjs', 'case/verify/browser.mjs', 'lib/orchestration/auto-engine.mjs',
     'lib/orchestration/generation-rules.mjs', 'lib/orchestration/delivery-agent.mjs',
     'lib/runtime/browser-flow.mjs', 'lib/runtime/load-check.mjs', 'lib/runtime/load-evidence.mjs',
     'lib/runtime/verification-runner.mjs', 'lib/runtime/static-check.mjs', 'lib/runtime/http-observer.mjs']) {
@@ -53,6 +54,19 @@ const files = new Map([
   ['/examples.mjs', ['examples.mjs', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
 ]);
+
+if (showReturns) {
+  const dir = 'deploy/ret-001-v1.0/evidence/v11/';
+  files.set('/ret-v11/', [dir+'report.html', 'text/html']);
+  files.set('/ret-v11/index.html', [dir+'index.html', 'text/html']);
+  files.set('/ret-v11/release.json', [dir+'release.json', 'application/json']);
+  for (const page of ['apply','returns','warehouse','review','reconcile','final']) {
+    for (const width of [390,1440]) {
+      const name = page+'-'+width+'.png';
+      files.set('/ret-v11/'+name,[dir+name,'image/png']);
+    }
+  }
+}
 
 const dependencyPrompt = `区分共享接口契约和最终实现。仅交付接口或数据契约的任务使用 kind:"contract"，不要将其标成可运行的编码。可依据同一契约和替身独立开发的模块共享契约依赖，各自开始。实际需要上游实现时才在 inputs 声明其交付物。禁止按描述顺序串任务。编排器会给编码安排单元测试和代码评审，在组件交接处安排联调。如果所有编码必须串行，新增 serialJustification 字段，逐项写明 T 编号以及后续为何必须消费上一步的产物。`;
 const planningRoles = roles.slice(0, 3).join('、');
@@ -381,7 +395,12 @@ const server = createServer(async (req, res) => {
         return json(res, 400, { error: '请提供不少于 20 字的设计规格正文' });
       }
       const apiKey = suppliedKey || configuredKey;
+      const reviewRun = process.env.SE_RESUME_REVIEW_RUN_ID;
+      if (reviewRun && (!/^run-[0-9a-f]{8}$/.test(reviewRun) || autoRuns.has(reviewRun))) {
+        return json(res,409,{error:'无效或正在使用的检查点'});
+      }
       const orch = new FullAutoOrchestrator({
+        ...(reviewRun ? {runId:reviewRun} : {}),
         baseRunsDir: autoRunsDir,
         specText,
         model,
@@ -390,7 +409,9 @@ const server = createServer(async (req, res) => {
         manualDebug,
       });
       autoRuns.set(orch.runId, orch);
-      orch.run().catch(() => {});
+      orch.run({resumeReview:Boolean(reviewRun)}).catch(error=>{
+        if (reviewRun) orch.abort('检查点恢复失败：'+error.message);
+      });
       return json(res, 202, orch.getSnapshot());
     }
     const match = pathname.match(/^\/api\/auto\/runs\/([A-Za-z0-9_-]+)(?:\/(stream|pause|resume|abort|download|source))?$/);
@@ -522,6 +543,12 @@ const server = createServer(async (req, res) => {
     try {
       const content = portable ? Buffer.from(getAsset(file[0])) : await readFile(new URL(file[0], import.meta.url));
       res.writeHead(200, {'Content-Type': file[1] + '; charset=utf-8', 'Cache-Control': 'no-store'});
+      if (showReturns && req.url === '/') {
+        const links = '<div class="input-divider"><span>RET-001 v1.1 · 本地运行</span></div>' +
+          '<a class="replay upload replay-btn" href="http://127.0.0.1:8811/" target="_blank" rel="noopener">打开退货与退款系统</a>' +
+          '<a class="replay upload replay-btn" href="/ret-v11/" target="_blank" rel="noopener">查看 v1.1 验收报告</a>';
+        return res.end(content.toString().replace('<div class="auto-left-config">', links+'<div class="auto-left-config">'));
+      }
       return res.end(content);
     } catch {}
   }

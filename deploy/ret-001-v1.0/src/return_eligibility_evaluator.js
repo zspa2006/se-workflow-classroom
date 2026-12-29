@@ -55,6 +55,7 @@ function invalidArgument(message) {
  * 返回 NaN 表示不可解析或格式不合格。
  */
 function toEpochMs(v) {
+  if (Number.isSafeInteger(v) && Math.abs(v) <= 8640000000000000) return v;
   if (typeof v !== 'string' || !UTC_ISO_MS_PATTERN.test(v)) return NaN;
   const ms = new Date(v).getTime();
   return Number.isFinite(ms) && new Date(ms).toISOString() === v ? ms : NaN;
@@ -113,7 +114,7 @@ function resolveWindowPolicy(policyVersion) {
  *  3) 未签收（signedAt 为 null/undefined）=> NOT_SIGNED
  *  4) returnable !== true => PRODUCT_NOT_RETURNABLE
  *  5) submittedAt / signedAt 不可解析 => 抛 INVALID_ARGUMENT，不以业务原因码掩盖
- *  6) 申请早于签收（负差值）=> OUT_OF_WINDOW
+ *  6) 申请早于签收（负差值）=> BEFORE_SIGNATURE
  *  7) 窗口判定：0 <= (submittedAt - signedAt) <= 168h => ELIGIBLE；否则 OUT_OF_WINDOW
  */
 function evaluate(snapshot, submittedAt, policyVersion) {
@@ -156,7 +157,7 @@ function evaluate(snapshot, submittedAt, policyVersion) {
 
   // 3) 申请早于签收，不在允许窗口
   if (elapsedMs < 0) {
-    return makeResult(false, EligibilityReasonCode.OUT_OF_WINDOW, resultPolicyVersion);
+    return makeResult(false, EligibilityReasonCode.BEFORE_SIGNATURE, resultPolicyVersion);
   }
 
   // 4) 签收后 0 ~ 窗口小时数（含边界整点，多 1ms 拒绝）。

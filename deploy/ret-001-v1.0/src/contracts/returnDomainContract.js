@@ -85,6 +85,7 @@ const ALLOWED_TRANSITIONS = Object.freeze({
 
 /** 申请原因（M1 输入 reasonCode） */
 const ReturnReasonCode = Object.freeze({
+  UNWANTED: 'UNWANTED',
   NO_LONGER_NEEDED: 'NO_LONGER_NEEDED',
   QUALITY_ISSUE: 'QUALITY_ISSUE',
   WRONG_ITEM: 'WRONG_ITEM',
@@ -97,6 +98,7 @@ const RETURN_REASON_VALUES = Object.freeze(Object.values(ReturnReasonCode));
 const EligibilityReasonCode = Object.freeze({
   ELIGIBLE: 'ELIGIBLE',
   NOT_SIGNED: 'NOT_SIGNED',
+  BEFORE_SIGNATURE: 'BEFORE_SIGNATURE',
   OUT_OF_WINDOW: 'OUT_OF_WINDOW',
   PRODUCT_NOT_RETURNABLE: 'PRODUCT_NOT_RETURNABLE',
   ORDER_LINE_NOT_FOUND: 'ORDER_LINE_NOT_FOUND',

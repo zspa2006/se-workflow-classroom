@@ -6,7 +6,8 @@ const snap={buyerId:'B',orderLineId:'O',returnable:true,signedAt:'2026-01-01T00:
 const time=ms=>new Date(Date.parse(snap.signedAt)+ms).toISOString();
 test('T3 零时、168 小时、前后偏移 1 毫秒',()=>{
   for(const delta of [0,604800000])assert.equal(evaluate(snap,time(delta)).eligible,true);
-  for(const delta of [-1,604800001])assert.equal(evaluate(snap,time(delta)).reasonCode,'OUT_OF_WINDOW');
+  assert.equal(evaluate(snap,time(-1)).reasonCode,'BEFORE_SIGNATURE');
+  assert.equal(evaluate(snap,time(604800001)).reasonCode,'OUT_OF_WINDOW');
 });
 test('T3 时间戳必须为有效 UTC 毫秒，未签收或不可退有明确原因',()=>{
   for(const bad of ['2026-02-31T00:00:00.000Z','2026-01-02T00:00:00.1Z','2026-01-02T00:00:00.000+08:00'])assert.throws(()=>evaluate(snap,bad));
