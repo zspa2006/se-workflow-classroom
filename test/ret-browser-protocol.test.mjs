@@ -2,10 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { scenarioRule } from '../lib/orchestration/generation-rules.mjs';
-import { stepDiagnostic } from '../lib/runtime/browser-flow.mjs';
+import { stepDiagnostic, queueReadSteps } from '../lib/runtime/browser-flow.mjs';
+import { reviewFilterLabels } from '../lib/runtime/ret-routes.mjs';
 import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback } from '../lib/runtime/ret-visual.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
+
+test('客服筛选支持等义标签，仍拒绝缺失、禁用、重名或等值的选项', () => {
+  const timeout = {label:'超时', value:'TIMEOUT'};
+  const fail = {label:'验货失败', value:'FAIL'};
+  assert.deepEqual(reviewFilterLabels([timeout,fail]),{timeout:'超时',failed:'验货失败'});
+  assert.deepEqual(reviewFilterLabels([{...timeout,label:'验货超时'},{...fail,label:'验货不合格'}]),
+    {timeout:'验货超时',failed:'验货不合格'});
+  for (const opts of [[fail],[timeout,fail,timeout],[timeout,{...fail,disabled:true}],
+    [timeout,{...fail,value:timeout.value}],[fail,{...timeout,label:'请求超时'}]]) {
+    assert.throws(() => reviewFilterLabels(opts));
+  }
+});
+
+test('补查队列要求先查列表再查同一单，两个查询都要有断言，禁止再次捕获或混合操作', () => {
+  const mobile = [{click:'#list'},{expect:'#rows',text:'暂无记录'},{set:'#id',value:'{{id}}'},
+    {click:'#read'},{expect:'#result',text:'退款成功'}];
+  assert.equal(queueReadSteps({mobile}),mobile);
+  for (let i=0;i<mobile.length;i++) assert.equal(queueReadSteps({mobile:mobile.filter((_,j) => j!==i)}),null);
+  for (const step of [{capture:'#x'},{click:1,set:'#x',value:'x'},{expect:'#x'},null,{click:''}]) {
+    assert.equal(queueReadSteps({mobile:[...mobile,step]}),null);
+  }
+});
+
+test('仅 RET-001 v1.1 对应模块收到约定，退款与联调共享独立回执要求', () => {
+  for (const [id,match] of [['M1',/201/],['M2',/168小时/],['M3',/筛选/],['M4',/独立.*回执/],['M6',/AC-12/]]) {
+    const kind = id==='M6' ? 'verification' : 'backend';
+    assert.match(scenarioRule(spec,kind,id),match);
+    assert.equal(scenarioRule('另一个项目',kind,id),'');
+  }
+  assert.equal(scenarioRule(spec,'backend','M9'),'');
+  assert.match(scenarioRule(spec,'integration'),/P999.*E001/);
+  assert.match(scenarioRule(spec,'frontend'),/验货前.*查询列表/);
+});
 const baselines = JSON.parse(await readFile(new URL('../spec/cases/ret-001/baseline-v11/measurements.json', import.meta.url), 'utf8'));
 
 test('指出首个缺失间距的相邻容器，不推断负边距或重复移动后续行', () => {
