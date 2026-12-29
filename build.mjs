@@ -15,6 +15,7 @@ if (windows && (process.platform !== 'win32' || process.arch !== 'x64' ||
 await build({
   absWorkingDir: root, entryPoints: ['app.mjs'], outfile: 'app.browser.js',
   bundle: true, platform: 'browser', format: 'iife', target: 'es2022',
+  loader: { '.md': 'text' },
 });
 
 if (windows) {

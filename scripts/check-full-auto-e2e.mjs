@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { findBrowserExecutable, launchHeadlessBrowser } from '../case/verify/browser.mjs';
@@ -55,8 +55,23 @@ try {
   await browser.withPage({ url, width: 1440, height: 900, waitForSelector: '#run' }, async page => {
     const runText = await page.evaluate('document.querySelector("#run-label").textContent');
     assert.match(runText, /一键全自动开发与交付/);
-    const specText = await page.evaluate('document.querySelector("#spec").value');
-    assert.match(specText, /RET-001/);
+    const source = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
+    const expected = source.replace(/\r\n?/g, '\n');
+    const spec = () => page.evaluate('document.querySelector("#spec").value');
+    const label = () => page.evaluate('document.querySelector("#example + .neu-select-trigger").innerText');
+    const choose = version => page.evaluate(`(() => {
+      const select = document.querySelector('#example').closest('.neu-select');
+      select.querySelector('.neu-select-trigger').click();
+      [...select.querySelectorAll('[role="option"]')].find(el => el.textContent.includes(${JSON.stringify(version)})).click();
+    })()`);
+    assert.match(await label(), /RET-001 v1\.1/);
+    assert.equal(await spec(), expected);
+    assert.ok(expected.length <= await page.evaluate('document.querySelector("#spec").maxLength'));
+    await choose('RET-001 v1.0');
+    assert.match(await spec(), /^# .*v1\.0/);
+    await choose('RET-001 v1.1');
+    assert.equal(await spec(), expected);
+    assert.match(await label(), /RET-001 v1\.1/);
     assert.equal(await page.evaluate('document.querySelector("#workspace-auto")'), null);
     assert.deepEqual(page.getTelemetry().pageErrors, []);
   });
