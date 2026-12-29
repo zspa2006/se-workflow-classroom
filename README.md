@@ -3,7 +3,7 @@
 ## 从 RET-001 v1.1 规格生成项目
 
 1. 首次使用时，在仓库根目录运行 `npm ci` 和 `npx playwright-core install chromium --only-shell`，安装工作台依赖和浏览器。
-2. 双击 [Start.cmd](Start.cmd) 打开工作台。选择「从已有设计规格开始」，点击「导入 TXT / MD」，选择 [RET-001-v1.1.md](spec/cases/ret-001/RET-001-v1.1.md)。确认文本框显示 v1.1。
+2. 双击 [Start.cmd](Start.cmd) 打开工作台。「演示案例」默认选中「RET-001 v1.1 · 电商退货与退款」，会自动填入[完整设计规格](spec/cases/ret-001/RET-001-v1.1.md)。下拉列表中保留 v1.0，也可以通过「导入 TXT / MD」使用自己的规格。
 3. 配置 DeepSeek 密钥和预算，点击「一键全自动开发与交付」。在线生成会调用付费 API。请在本次运行中查看测试、返修、验收结果和交付包。
 
 视觉验收会将生成项目的 5 个页面在两种视口下与 [10 张人工确认的基准图](spec/cases/ret-001/baseline-v11/) 逐像素比较。Windows 版本、浏览器和字体须与 [基准环境](spec/cases/ret-001/baseline-v11/approved.json) 一致。
@@ -75,7 +75,7 @@
 | 要改的内容 | 修改位置 |
 | --- | --- |
 | 页面布局、样式、按钮及导出 | `index.html`、`style.css`、`app.mjs` |
-| 演示想法与 Design Spec | `examples.mjs` |
+| 演示想法与 Design Spec | `examples.mjs`，其中 RET-001 v1.1 从 `spec/cases/ret-001/RET-001-v1.1.md` 构建，更新规格后须运行 `npm run build` |
 | PM Agent 提示词、DeepSeek 请求、错误处理 | `server.mjs` |
 | 任务校验、交付物依赖、测试前置、执行批次与编排自校验 | `workflow.mjs` |
 | 需求、设计、任务和测试方案的编号关联 | `pipeline.mjs` |
