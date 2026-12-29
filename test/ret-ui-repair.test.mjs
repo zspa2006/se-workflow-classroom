@@ -8,6 +8,32 @@ const gap = {path:'/review',pixels:82,problems:[],spacing:{
   selector:'.card > .fields + .group',gap:0,targetGap:16,margin:0,
 }};
 
+test('两视口均测出金额行溢出、空提示和卡片间距错误时，只预检响应式 CSS', () => {
+  const pages = [[390,844],[1440,900]].map(size=>({
+    path:'/warehouse',size,pixels:100,problems:['布局或命中异常'],clipped:['row'],misses:[],
+    boxIssues:['missingCardInset','incorrectCardGap','emptyStatus','shortAmountRow','wrappedAmount'],
+  }));
+  const patch = proposeRetRepair([css,{path:'public/app.js',content:'unchanged'}],pages);
+  assert.deepEqual(patch.map(f=>f.path),['public/styles.css']);
+  assert.match(patch[0].content,/\.row:has\(> \.amount\) \{ height:auto/);
+  assert.match(patch[0].content,/\.row > \.amount \{ flex:0 1 auto/);
+  assert.match(patch[0].content,/\.card p\.msg:empty \{ display:none/);
+  assert.match(patch[0].content,/padding:24px;[^]*max-width:767px[^]*padding:16px/);
+  assert.match(patch[0].content,/row-gap:16px/);
+  assert.deepEqual(proposeRetRepair(patch,pages),[]);
+  for (const change of [{size:[390,844]}, {path:'/apply'}, {boxIssues:[]}, {problems:['未就绪']},
+    {overflow:true}, {misses:['submit']}, {pixels:0}]) {
+    assert.deepEqual(proposeRetRepair([css],[pages[0],{...pages[1],...change}]),[]);
+  }
+});
+
+test('只有实测到的偏差才进入候选样式，忽略任意页面提供的 CSS', () => {
+  const pages = [390,1440].map(width=>({...gap,spacing:null,size:[width,900],
+    boxIssues:['emptyStatus','} body {color:red;']}));
+  const [result]=proposeRetRepair([css],pages);
+  assert.equal(result.content,css.content+'\n.card p.msg:empty { display:none; }\n');
+});
+
 test('识别两视口相同的标题和分组偏差，重复处理不追加规则', () => {
   const inputs = [css,{path:'public/index.html',content:'<main></main>'},{path:'src/ui/m5/app.test.mjs',content:'never change'}];
   const pages = [template,template,gap,gap];
