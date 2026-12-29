@@ -3,12 +3,22 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { alignReturnIdWidth, scenarioRule } from '../lib/orchestration/generation-rules.mjs';
 import { stepDiagnostic, queueReadSteps, expandStepId } from '../lib/runtime/browser-flow.mjs';
-import { reviewFilterLabels } from '../lib/runtime/ret-routes.mjs';
+import { reviewFilterLabels, filterDiagnostic } from '../lib/runtime/ret-routes.mjs';
 import { FullAutoOrchestrator } from '../lib/orchestration/auto-engine.mjs';
 import { explain, extraButtonFeedback, layoutFeedback, spacingFeedback, initialStateFeedback } from '../lib/runtime/ret-visual.mjs';
 import { ReworkEngine } from '../lib/orchestration/rework-engine.mjs';
 
 const spec = await readFile(new URL('../spec/cases/ret-001/RET-001-v1.1.md', import.meta.url), 'utf8');
+
+test('客服筛选失败时区分服务端缺单与页面二次过滤，不输出记录内容', () => {
+  const row = {returnId:'R002',reason:'private'};
+  assert.equal(filterDiagnostic(null,'R002'),'');
+  assert.match(filterDiagnostic([row],'R003'),/不包含本单/);
+  assert.match(filterDiagnostic([row],'R002'),/没有 filterType/);
+  assert.doesNotMatch(filterDiagnostic([row],'R002'),/private|R002/);
+  assert.doesNotMatch(filterDiagnostic([{...row,filterType:'fail'}],'R002'),/没有 filterType/);
+  assert.match(scenarioRule(spec,'integration'),/不得放宽权限/);
+});
 
 test('双视口基准与五页实测预留时间，保留显式时限、费用和调用上限', () => {
   const limitsFor = (specText,limits) => new FullAutoOrchestrator({
